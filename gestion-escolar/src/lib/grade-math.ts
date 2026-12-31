@@ -873,3 +873,22 @@ export function validateEdteTrajectory(params: {
     warnings,
   };
 }
+
+/**
+ * Fase 20: Ordenamiento de nómina por materia (Calificaciones, Planilla Anual PDF y Asistencia por materia).
+ *  1. Primero: Estudiantes regulares ("CURSA" / "CURSA POR 1RA VEZ"), ordenados alfabéticamente por Apellido y Nombre.
+ *  2. Últimos: Estudiantes recursantes ("RECURSA"), ordenados alfabéticamente entre sí por Apellido y Nombre.
+ */
+export function sortSubjectRosterWithRecursantesLast<
+  T extends { lastName: string; firstName: string; cursadaCondition?: string | null },
+>(list: T[]): T[] {
+  return [...list].sort((a, b) => {
+    const aRec = a.cursadaCondition === "RECURSA" ? 1 : 0;
+    const bRec = b.cursadaCondition === "RECURSA" ? 1 : 0;
+    if (aRec !== bRec) return aRec - bRec;
+    return (
+      a.lastName.localeCompare(b.lastName, "es", { sensitivity: "base" }) ||
+      a.firstName.localeCompare(b.firstName, "es", { sensitivity: "base" })
+    );
+  });
+}

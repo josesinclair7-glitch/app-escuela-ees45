@@ -20,6 +20,7 @@ import {
   evaluateCycleClosureRule,
   computeExamBoardClosure,
   validateEdteTrajectory,
+  sortSubjectRosterWithRecursantesLast,
 } from "../src/lib/grade-math";
 import { parseAccesosAppBuffer } from "../src/lib/accesos-app-parser";
 import {
@@ -1093,4 +1094,28 @@ test("23. Fase 17: Selector restringido de clases pasadas para Docentes e impact
   assert.equal(cierreWithExit.students[0].diasHabiles, 10);
   assert.equal(cierreWithExit.students[1].diasHabiles, 5);
   assert.equal(cierreWithExit.totals.diasHabiles, 15);
+});
+
+test("24. Fase 20: Ordenamiento de estudiantes Recursantes al final (regulares A-Z primero, recursantes A-Z últimos)", () => {
+  const mixed = [
+    { lastName: "ALVAREZ", firstName: "Sofía", cursadaCondition: "RECURSA" },
+    { lastName: "ZAPATA", firstName: "Mateo", cursadaCondition: "CURSA" },
+    { lastName: "BENITEZ", firstName: "Lucía", cursadaCondition: "CURSA POR 1RA VEZ" },
+    { lastName: "CASTRO", firstName: "Diego", cursadaCondition: "RECURSA" },
+    { lastName: "ACOSTA", firstName: "Valentina", cursadaCondition: "CURSA" },
+    { lastName: "BENITEZ", firstName: "Alan", cursadaCondition: "RECURSA" },
+  ];
+
+  const ordered = sortSubjectRosterWithRecursantesLast(mixed);
+  assert.deepEqual(
+    ordered.map((x) => `${x.lastName}, ${x.firstName} [${x.cursadaCondition}]`),
+    [
+      "ACOSTA, Valentina [CURSA]",
+      "BENITEZ, Lucía [CURSA POR 1RA VEZ]",
+      "ZAPATA, Mateo [CURSA]",
+      "ALVAREZ, Sofía [RECURSA]",
+      "BENITEZ, Alan [RECURSA]",
+      "CASTRO, Diego [RECURSA]",
+    ],
+  );
 });

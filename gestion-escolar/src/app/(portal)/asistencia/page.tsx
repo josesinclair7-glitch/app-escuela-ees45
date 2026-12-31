@@ -1096,6 +1096,14 @@ export default function AsistenciaPage() {
                     hasPpi={s.hasInclusionProject}
                     role={role}
                   />
+                  {tab === "materia" && s.cursadaCondition === "RECURSA" && (
+                    <span
+                      title="Estudiante recursante en esta materia (ubicado al final de la nómina)"
+                      className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-400/40"
+                    >
+                      Recursa{s.originCourseLabel ? ` · ${s.originCourseLabel}` : ""}
+                    </span>
+                  )}
                 </p>
                 <p className="text-xs text-slate-400 font-mono flex flex-wrap items-center gap-2">
                   <span>

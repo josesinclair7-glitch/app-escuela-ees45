@@ -9,6 +9,7 @@ import {
 } from "@/lib/schedule-check";
 import { isEducacionFisicaSubject, computeSubjectAttendance75Rule } from "@/lib/attendance-closure";
 import { checkAndTriggerAbsenceThresholds } from "@/lib/absence-alerts";
+import { sortSubjectRosterWithRecursantesLast } from "@/lib/grade-math";
 import { and, eq, inArray, isNull, or } from "drizzle-orm";
 
 async function buildExcludedSchoolDatesForSection(params: {
@@ -125,8 +126,10 @@ export async function GET(req: Request) {
     const [cs] = await db
       .select({
         id: schema.courseSubjects.id,
+        subjectId: schema.courseSubjects.subjectId,
         schoolYearId: schema.courseSubjects.schoolYearId,
         sectionId: schema.courseSubjects.sectionId,
+        yearLevel: schema.sections.yearLevel,
         shift: schema.sections.shift,
         schedule: schema.teachingAssignments.schedule,
       })
@@ -204,7 +207,14 @@ export async function GET(req: Request) {
             })
         : { allowed: true, matchedSlots: [] };
 
-    const students = await db
+    // Fase 20: Armar nómina específica de esta materia incluyendo recursantes (EDTE) y ubicándolos al final ordenados alfabéticamente
+    const sameYearSections = await db
+      .select({ id: schema.sections.id })
+      .from(schema.sections)
+      .where(and(eq(schema.sections.schoolYearId, cs.schoolYearId), eq(schema.sections.yearLevel, cs.yearLevel)));
+    const isSingleDivisionYear = sameYearSections.length === 1;
+
+    const regularStudents = await db
       .select({
         id: schema.students.id,
         legajo: schema.students.legajo,
@@ -212,6 +222,7 @@ export async function GET(req: Request) {
         firstName: schema.students.firstName,
         dni: schema.students.dni,
         hasInclusionProject: schema.students.hasInclusionProject,
+        enrollmentCondition: schema.enrollments.condition,
       })
       .from(schema.enrollments)
       .innerJoin(schema.students, eq(schema.students.id, schema.enrollments.studentId))
@@ -222,6 +233,132 @@ export async function GET(req: Request) {
           isNull(schema.students.deletedAt),
         ),
       );
+
+    const allEdteForCycle = await db
+      .select({
+        studentId: schema.studentTrajectoryDefinitions.studentId,
+        subjectId: schema.studentTrajectoryDefinitions.subjectId,
+        edteState: schema.studentTrajectoryDefinitions.edteState,
+        recurseCourseSubjectId: schema.studentTrajectoryDefinitions.recurseCourseSubjectId,
+      })
+      .from(schema.studentTrajectoryDefinitions)
+      .where(eq(schema.studentTrajectoryDefinitions.schoolYearId, cs.schoolYearId));
+
+    const studentsWithAnyEdte = new Set(allEdteForCycle.map((d) => d.studentId));
+    const edteForThisSubject = new Map(
+      allEdteForCycle.filter((d) => d.subjectId === cs.subjectId).map((d) => [d.studentId, d]),
+    );
+
+    const externalRecurseIds = allEdteForCycle
+      .filter(
+        (d) =>
+          d.subjectId === cs.subjectId &&
+          d.edteState === "A_RECURSAR" &&
+          (d.recurseCourseSubjectId === courseSubjectId || (!d.recurseCourseSubjectId && isSingleDivisionYear)),
+      )
+      .map((d) => d.studentId)
+      .filter((sid) => !regularStudents.some((r) => r.id === sid));
+
+    const externalRecursantes = externalRecurseIds.length
+      ? await db
+          .select({
+            id: schema.students.id,
+            legajo: schema.students.legajo,
+            lastName: schema.students.lastName,
+            firstName: schema.students.firstName,
+            dni: schema.students.dni,
+            hasInclusionProject: schema.students.hasInclusionProject,
+            originYearLevel: schema.sections.yearLevel,
+            originDivisionLetter: schema.sections.divisionLetter,
+          })
+          .from(schema.students)
+          .leftJoin(
+            schema.enrollments,
+            and(
+              eq(schema.enrollments.studentId, schema.students.id),
+              eq(schema.enrollments.schoolYearId, cs.schoolYearId),
+              eq(schema.enrollments.status, "activa"),
+            ),
+          )
+          .leftJoin(schema.sections, eq(schema.sections.id, schema.enrollments.sectionId))
+          .where(and(inArray(schema.students.id, externalRecurseIds), isNull(schema.students.deletedAt)))
+      : [];
+
+    const allCandidateIds = [...regularStudents.map((s) => s.id), ...externalRecursantes.map((s) => s.id)];
+    const priorOutcomes = allCandidateIds.length
+      ? await db
+          .select({
+            studentId: schema.subjectOutcomes.studentId,
+            schoolYearId: schema.subjectOutcomes.schoolYearId,
+            status: schema.subjectOutcomes.status,
+          })
+          .from(schema.subjectOutcomes)
+          .where(and(eq(schema.subjectOutcomes.subjectId, cs.subjectId), inArray(schema.subjectOutcomes.studentId, allCandidateIds)))
+      : [];
+    const hasPriorPendingOutcome = new Set(
+      priorOutcomes
+        .filter((o) => o.schoolYearId !== cs.schoolYearId && o.status === "pendiente")
+        .map((o) => o.studentId),
+    );
+
+    const studentsCombined: {
+      id: string;
+      legajo: string;
+      lastName: string;
+      firstName: string;
+      dni: string;
+      hasInclusionProject: boolean;
+      cursadaCondition: "CURSA" | "CURSA POR 1RA VEZ" | "RECURSA";
+      originCourseLabel: string | null;
+    }[] = [];
+
+    for (const s of regularStudents) {
+      const edteDef = edteForThisSubject.get(s.id);
+      if (edteDef && (edteDef.edteState === "SIN_CURSAR" || edteDef.edteState === "APROBADA")) {
+        continue;
+      }
+      const condRaw = (s.enrollmentCondition ?? "").toLowerCase();
+      let cond: "CURSA" | "CURSA POR 1RA VEZ" | "RECURSA" = "CURSA";
+      if (
+        edteDef?.edteState === "A_RECURSAR" ||
+        hasPriorPendingOutcome.has(s.id) ||
+        /recurs|permanenc|repit/.test(condRaw)
+      ) {
+        cond = "RECURSA";
+      } else if (
+        edteDef?.edteState === "A_CURSAR_PRIMERA_VEZ" ||
+        studentsWithAnyEdte.has(s.id) ||
+        /1ra|primera/.test(condRaw)
+      ) {
+        cond = "CURSA POR 1RA VEZ";
+      }
+      studentsCombined.push({
+        id: s.id,
+        legajo: s.legajo,
+        lastName: s.lastName,
+        firstName: s.firstName,
+        dni: s.dni,
+        hasInclusionProject: Boolean(s.hasInclusionProject),
+        cursadaCondition: cond,
+        originCourseLabel: null,
+      });
+    }
+
+    for (const s of externalRecursantes) {
+      studentsCombined.push({
+        id: s.id,
+        legajo: s.legajo,
+        lastName: s.lastName,
+        firstName: s.firstName,
+        dni: s.dni,
+        hasInclusionProject: Boolean(s.hasInclusionProject),
+        cursadaCondition: "RECURSA",
+        originCourseLabel:
+          s.originYearLevel && s.originDivisionLetter ? `${s.originYearLevel}° ${s.originDivisionLetter}` : null,
+      });
+    }
+
+    const students = sortSubjectRosterWithRecursantesLast(studentsCombined);
 
     const [cls] = await db
       .select()
@@ -308,17 +445,15 @@ export async function GET(req: Request) {
       windowCheck,
       validPastClassDates,
       schedule: cs.schedule ?? [],
-      roster: students
-        .sort((a, b) => a.lastName.localeCompare(b.lastName))
-        .map((s) => ({
-          ...s,
-          attendance: recMap.get(s.id) ?? null,
-          subject75Info: computeSubjectAttendance75Rule({
-            institutionalAbsences: instAbsCountByStu.get(s.id) ?? 0,
-            subjectRecords: subjRecsByStu.get(s.id) ?? [],
-            institutionalJustifiedDates: justDatesByStu.get(s.id) ?? new Set<string>(),
-          }),
-        })),
+      roster: students.map((s) => ({
+        ...s,
+        attendance: recMap.get(s.id) ?? null,
+        subject75Info: computeSubjectAttendance75Rule({
+          institutionalAbsences: instAbsCountByStu.get(s.id) ?? 0,
+          subjectRecords: subjRecsByStu.get(s.id) ?? [],
+          institutionalJustifiedDates: justDatesByStu.get(s.id) ?? new Set<string>(),
+        }),
+      })),
     });
   } catch (err) {
     return handleApiError(err);

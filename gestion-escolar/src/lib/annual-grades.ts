@@ -9,6 +9,7 @@ import {
   exactAverageNoRounding,
   formatExactGrade,
   computeGradeSheetSummaryTables,
+  sortSubjectRosterWithRecursantesLast,
 } from "./grade-math";
 import { sortByOfficialSubjectOrder } from "./subject-order";
 import { and, asc, desc, eq, inArray, isNull, lte } from "drizzle-orm";
@@ -799,7 +800,7 @@ export async function getCourseSubjectAnnualRoster(courseSubjectId: string) {
     });
   }
 
-  combined.sort((a, b) => a.lastName.localeCompare(b.lastName, "es") || a.firstName.localeCompare(b.firstName, "es"));
+  const sortedCombined = sortSubjectRosterWithRecursantesLast(combined);
 
   // Cargar calificaciones anuales existentes
   const existingAnnual = await db
@@ -815,7 +816,7 @@ export async function getCourseSubjectAnnualRoster(courseSubjectId: string) {
 
   const instances = await getGradeInstancesConfig(cs.schoolYearId);
 
-  const rosterBuilt = combined.map((stu) => {
+  const rosterBuilt = sortedCombined.map((stu) => {
     const g = annualMap.get(stu.id);
     const fields: AnnualGradeFields = g
       ? {

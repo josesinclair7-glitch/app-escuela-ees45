@@ -146,7 +146,7 @@ export async function GET(req: Request) {
             const g = s.annualGrade;
             return [
               s.dni,
-              `${s.lastName}, ${s.firstName}`,
+              `${s.lastName}, ${s.firstName}${s.cursadaCondition === "RECURSA" ? " (Recursa)" : ""}`,
               s.cursadaCondition === "RECURSA" ? "REC" : "CUR",
               g.c1Prelim ?? "—",
               g.c1Close != null ? String(g.c1Close) : "—",
