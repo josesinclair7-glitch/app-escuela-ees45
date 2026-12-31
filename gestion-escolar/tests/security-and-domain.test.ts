@@ -1131,8 +1131,12 @@ test("25. Fases 21 y 22: Temporizador de inactividad 20 min / aviso 60s y nuevas
   try {
     const mccCount = await db.select().from(schema.completaCarreraRequests);
     const snapCount = await db.select().from(schema.cycleHistoricalSnapshots);
+    const vcPosts = await db.select().from(schema.virtualClassroomPosts);
+    const vcReads = await db.select().from(schema.virtualClassroomReads);
     assert.ok(Array.isArray(mccCount));
     assert.ok(Array.isArray(snapCount));
+    assert.ok(Array.isArray(vcPosts));
+    assert.ok(Array.isArray(vcReads));
   } finally {
     await close();
   }

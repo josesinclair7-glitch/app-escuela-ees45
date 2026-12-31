@@ -114,6 +114,7 @@ export const NAV_ITEMS: NavItem[] = [
   { id: "asistencia", label: "Asistencia", href: "/asistencia", icon: "fact_check", roles: ["conduccion", "preceptor", "docente"], mobileQuick: true },
   { id: "cierre-registros", label: "Cierre de Registros", href: "/cierre-registros", icon: "event_available", roles: ["conduccion", "preceptor"] },
   { id: "calificaciones", label: "Calificaciones y Boletines", href: "/calificaciones", icon: "grading", roles: ["conduccion", "docente", "preceptor", "eoe", "familia", "estudiante"], mobileQuick: true },
+  { id: "aula-virtual", label: "Aula Virtual", href: "/aula-virtual", icon: "co_present", roles: ["conduccion", "docente", "preceptor", "familia", "estudiante"], mobileQuick: true },
   { id: "edte", label: "Consola EDTE (Trayectorias)", href: "/edte", icon: "account_tree", roles: ["conduccion", "preceptor", "eoe", "docente"] },
   { id: "estudiantes-ppi", label: "Estudiantes PPI", href: "/estudiantes-ppi", icon: "diversity_3", roles: ["conduccion", "preceptor", "docente", "eoe"] },
   { id: "actas-volantes", label: "Actas Volantes", href: "/actas-volantes", icon: "description", roles: ["conduccion", "preceptor", "docente"] },

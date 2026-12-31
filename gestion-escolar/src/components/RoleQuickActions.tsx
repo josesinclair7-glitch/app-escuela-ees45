@@ -27,6 +27,13 @@ const ROLE_ACTIONS: Record<string, QuickAction[]> = {
       accent: "from-blue-500/25 to-indigo-500/10 border-blue-400/50 text-blue-200",
     },
     {
+      label: "Aula Virtual",
+      subtitle: "Actividades, PDFs y avisos por materia",
+      href: "/aula-virtual",
+      icon: "co_present",
+      accent: "from-teal-500/25 to-emerald-500/10 border-teal-400/50 text-teal-200",
+    },
+    {
       label: "Actas Volantes",
       subtitle: "Mesas examinadoras asignadas",
       href: "/actas-volantes",
@@ -198,6 +205,13 @@ const ROLE_ACTIONS: Record<string, QuickAction[]> = {
       href: "/asistencia-familias",
       icon: "fact_check",
       accent: "from-emerald-500/25 to-teal-500/10 border-emerald-400/50 text-emerald-200",
+    },
+    {
+      label: "Aula Virtual",
+      subtitle: "Actividades y materiales de tus materias",
+      href: "/aula-virtual",
+      icon: "co_present",
+      accent: "from-teal-500/25 to-emerald-500/10 border-teal-400/50 text-teal-200",
     },
     {
       label: "Horarios",

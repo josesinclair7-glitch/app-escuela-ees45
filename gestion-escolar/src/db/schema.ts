@@ -933,6 +933,37 @@ export const cycleHistoricalSnapshots = pgTable("cycle_historical_snapshots", {
   updatedAt: updatedAt(),
 });
 
+/* ─────── FASE 23: AULA VIRTUAL (POR MATERIA Y AÑO / CURSO) ─────── */
+
+export const virtualClassroomPosts = pgTable("virtual_classroom_posts", {
+  id: id(),
+  schoolYearId: uuid("school_year_id").notNull().references(() => schoolYears.id),
+  sectionId: uuid("section_id").notNull().references(() => sections.id),
+  courseSubjectId: uuid("course_subject_id").notNull().references(() => courseSubjects.id),
+  authorUserId: uuid("author_user_id").notNull().references(() => users.id),
+  title: text("title").notNull(),
+  body: text("body").notNull(),
+  targetType: text("target_type").notNull().default("curso"), // curso | individual | grupo
+  targetStudentIds: jsonb("target_student_ids").notNull().default(sql`'[]'::jsonb`),
+  driveUrl: text("drive_url"),
+  pdfFilename: text("pdf_filename"),
+  pdfMime: text("pdf_mime"),
+  pdfSize: integer("pdf_size"),
+  pdfStoragePath: text("pdf_storage_path"),
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [
+  index("vc_posts_cs_idx").on(t.courseSubjectId),
+  index("vc_posts_sec_idx").on(t.sectionId),
+]);
+
+export const virtualClassroomReads = pgTable("virtual_classroom_reads", {
+  postId: uuid("post_id").notNull().references(() => virtualClassroomPosts.id),
+  userId: uuid("user_id").notNull().references(() => users.id),
+  readAt: timestamp("read_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.postId, t.userId] })]);
+
 /* ───────────────────────────── AUDITORÍA ───────────────────────────── */
 
 export const auditLog = pgTable("audit_log", {

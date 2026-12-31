@@ -55,4 +55,41 @@ export async function ensurePhase21And22Schema(db: PgliteDatabase<typeof schema>
       "updated_at" timestamp with time zone DEFAULT now() NOT NULL
     );
   `);
+
+  // Fase 23: Aula Virtual por materia y curso (publicaciones, PDFs <= 5MB, Drive y lectura por usuario)
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS "virtual_classroom_posts" (
+      "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+      "school_year_id" uuid NOT NULL REFERENCES "school_years"("id"),
+      "section_id" uuid NOT NULL REFERENCES "sections"("id"),
+      "course_subject_id" uuid NOT NULL REFERENCES "course_subjects"("id"),
+      "author_user_id" uuid NOT NULL REFERENCES "users"("id"),
+      "title" text NOT NULL,
+      "body" text NOT NULL,
+      "target_type" text DEFAULT 'curso' NOT NULL,
+      "target_student_ids" jsonb DEFAULT '[]'::jsonb NOT NULL,
+      "drive_url" text,
+      "pdf_filename" text,
+      "pdf_mime" text,
+      "pdf_size" integer,
+      "pdf_storage_path" text,
+      "deleted_at" timestamp with time zone,
+      "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+      "updated_at" timestamp with time zone DEFAULT now() NOT NULL
+    );
+  `);
+  await db.execute(
+    sql`CREATE INDEX IF NOT EXISTS "vc_posts_cs_idx" ON "virtual_classroom_posts" ("course_subject_id");`,
+  );
+  await db.execute(
+    sql`CREATE INDEX IF NOT EXISTS "vc_posts_sec_idx" ON "virtual_classroom_posts" ("section_id");`,
+  );
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS "virtual_classroom_reads" (
+      "post_id" uuid NOT NULL REFERENCES "virtual_classroom_posts"("id"),
+      "user_id" uuid NOT NULL REFERENCES "users"("id"),
+      "read_at" timestamp with time zone DEFAULT now() NOT NULL,
+      PRIMARY KEY ("post_id", "user_id")
+    );
+  `);
 }

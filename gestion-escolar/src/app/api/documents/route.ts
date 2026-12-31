@@ -138,7 +138,10 @@ export async function GET(req: Request) {
 
     return NextResponse.json({
       area,
-      canUpload: user.role !== "familia" && (area !== "normativa" || user.role === "conduccion"),
+      canUpload:
+        user.role !== "familia" &&
+        user.role !== "estudiante" &&
+        (area !== "normativa" || user.role === "conduccion"),
       role: user.role,
       myInstructivo,
       documents: filteredDocs,
