@@ -26,7 +26,33 @@ export async function GET(req: Request) {
       cycles[0];
 
     if (!activeCycle) {
-      return NextResponse.json({ activeCycle: null, cycles: [], kpis: {} });
+      const arNowEmpty = getArgentinaNow();
+      return NextResponse.json({
+        role: user.role,
+        today: arNowEmpty.todayIso,
+        weekdayEs: arNowEmpty.weekdayEs,
+        activeCycle: null,
+        cycles: [],
+        bySection: [],
+        kpis: {
+          totalStudents: 0,
+          totalSections: 0,
+          sectionsAttendanceTakenToday: 0,
+          allSectionsAttendanceTakenToday: false,
+          totalStaff: 0,
+          totalSubjects: 0,
+          presentToday: 0,
+          absentToday: 0,
+          attendanceRecordedToday: 0,
+          openAlerts: 0,
+          pendingReferrals: 0,
+          openPeriods: 0,
+        },
+        openPeriods: [],
+        absentTeachersToday: { manana: [], tarde: [] },
+        enrollmentMovements: [],
+        roleData: {},
+      });
     }
 
     const allSections = await db

@@ -742,8 +742,9 @@ export default function DashboardPage() {
   /* ───────────── TABLERO INSTITUCIONAL (FASE 2 PUNTO 5) ───────────── */
   const takenCount = kpis.sectionsAttendanceTakenToday ?? 0;
   const allTaken = Boolean(kpis.allSectionsAttendanceTakenToday);
-  const morningSections = data.bySection.filter((s) => s.shift === "MAÑANA");
-  const afternoonSections = data.bySection.filter((s) => s.shift === "TARDE");
+  const safeBySection = data.bySection ?? [];
+  const morningSections = safeBySection.filter((s) => s.shift === "MAÑANA");
+  const afternoonSections = safeBySection.filter((s) => s.shift === "TARDE");
 
   return (
     <div className="space-y-6">
