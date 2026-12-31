@@ -17,7 +17,13 @@ export async function openCliDb(): Promise<{
     const { migrate } = await import("drizzle-orm/postgres-js/migrator");
     const client = postgres(url, { max: 5, prepare: false, ssl: url.includes("localhost") ? false : "require" });
     const db = drizzle(client, { schema });
-    await migrate(db, { migrationsFolder });
+    if (fs.existsSync(migrationsFolder)) {
+      try {
+        await migrate(db, { migrationsFolder });
+      } catch (err) {
+        console.warn("[db-cli] migrate notice:", err instanceof Error ? err.message : err);
+      }
+    }
     await applyTriggers(db as unknown as PgliteDatabase<typeof schema>);
     return { db: db as unknown as PgliteDatabase<typeof schema>, close: async () => { await client.end(); } };
   }

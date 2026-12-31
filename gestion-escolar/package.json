@@ -11,6 +11,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
+    "seed:supabase": "tsx scripts/seed-production.ts",
     "db:reset": "tsx scripts/reset.ts",
     "test": "tsx --test tests/*.test.ts",
     "typecheck": "tsc --noEmit",
