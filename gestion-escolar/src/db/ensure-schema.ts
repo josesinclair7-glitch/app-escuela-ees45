@@ -92,4 +92,23 @@ export async function ensurePhase21And22Schema(db: PgliteDatabase<typeof schema>
       PRIMARY KEY ("post_id", "user_id")
     );
   `);
+
+  // Fase 23.3: Solicitudes de acceso para exalumnos / egresados (autorización previa de Conducción)
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS "alumni_access_requests" (
+      "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+      "dni" text NOT NULL,
+      "full_name" text NOT NULL,
+      "graduation_year" integer NOT NULL,
+      "email" text NOT NULL,
+      "status" text DEFAULT 'pendiente' NOT NULL,
+      "rejection_reason" text,
+      "linked_student_id" uuid REFERENCES "students"("id"),
+      "reviewed_by" uuid,
+      "reviewed_at" timestamp with time zone,
+      "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+      "updated_at" timestamp with time zone DEFAULT now() NOT NULL
+    );
+  `);
+  await db.execute(sql`CREATE INDEX IF NOT EXISTS "alumni_req_dni_idx" ON "alumni_access_requests" ("dni");`);
 }

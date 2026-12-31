@@ -964,6 +964,23 @@ export const virtualClassroomReads = pgTable("virtual_classroom_reads", {
   readAt: timestamp("read_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [primaryKey({ columns: [t.postId, t.userId] })]);
 
+/* ─────── FASE 23.3: SOLICITUDES DE ACCESO PARA EXALUMNOS (COMPLETA CARRERA) ─────── */
+
+export const alumniAccessRequests = pgTable("alumni_access_requests", {
+  id: id(),
+  dni: text("dni").notNull(),
+  fullName: text("full_name").notNull(),
+  graduationYear: integer("graduation_year").notNull(),
+  email: text("email").notNull(),
+  status: text("status").notNull().default("pendiente"), // pendiente | autorizado | rechazado
+  rejectionReason: text("rejection_reason"),
+  linkedStudentId: uuid("linked_student_id").references(() => students.id),
+  reviewedBy: uuid("reviewed_by"),
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [index("alumni_req_dni_idx").on(t.dni)]);
+
 /* ───────────────────────────── AUDITORÍA ───────────────────────────── */
 
 export const auditLog = pgTable("audit_log", {

@@ -1,7 +1,6 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
 
@@ -13,7 +12,7 @@ function mapAuthError(code: string | null): string | null {
     case "Configuration":
       return "Falta configurar las credenciales de Google OAuth (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET) en las variables de entorno del servidor.";
     case "CredentialsSignin":
-      return "No se encontró un estudiante/egresado habilitado con ese DNI y correo registrado. Verificá los datos o inscribite en Mesas Completa Carrera.";
+      return "No se encontró un estudiante/egresado habilitado con ese DNI y correo registrado. Verificá los datos o completá la solicitud de acceso para exalumnos.";
     case "OAuthSignin":
     case "OAuthCallback":
     case "OAuthCallbackError":
@@ -31,6 +30,16 @@ function LoginFormContent() {
   const [studentEmail, setStudentEmail] = useState("");
   const [studentError, setStudentError] = useState<string | null>(null);
   const [signingStudent, setSigningStudent] = useState(false);
+
+  // Fase 23.3: Formulario de solicitud de acceso para exalumnos (con autorización previa de Conducción)
+  const [showAlumniForm, setShowAlumniForm] = useState(false);
+  const [alumniDni, setAlumniDni] = useState("");
+  const [alumniName, setAlumniName] = useState("");
+  const [alumniGradYear, setAlumniGradYear] = useState("");
+  const [alumniEmail, setAlumniEmail] = useState("");
+  const [alumniBusy, setAlumniBusy] = useState(false);
+  const [alumniError, setAlumniError] = useState<string | null>(null);
+  const [alumniSuccess, setAlumniSuccess] = useState<string | null>(null);
 
   const urlError = mapAuthError(searchParams.get("error"));
   const inactivityLogout = searchParams.get("reason") === "inactivity";
@@ -52,7 +61,7 @@ function LoginFormContent() {
       });
       if (!res || res.error) {
         setStudentError(
-          "No se pudo validar tu DNI y correo. Si sos estudiante regular, pedí en Preceptoría que registren tu correo en tu Legajo; si sos egresado Completa Carrera, podés autogestionar tu inscripción abajo.",
+          "No se pudo validar tu DNI y correo. Si sos estudiante regular, pedí en Preceptoría que registren tu correo en tu Legajo; si sos exalumno, enviá la solicitud de acceso más abajo.",
         );
         setSigningStudent(false);
       } else {
@@ -64,8 +73,44 @@ function LoginFormContent() {
     }
   }
 
+  async function handleAlumniRequestSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setAlumniError(null);
+    setAlumniSuccess(null);
+    setAlumniBusy(true);
+    try {
+      const res = await fetch("/api/completa-carrera/access-requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          dni: alumniDni.trim(),
+          fullName: alumniName.trim(),
+          graduationYear: Number(alumniGradYear),
+          email: alumniEmail.trim().toLowerCase(),
+        }),
+      });
+      const d = await res.json();
+      if (!res.ok) {
+        setAlumniError(d.error || "No se pudo enviar la solicitud.");
+      } else {
+        setAlumniSuccess(
+          d.message ||
+            "Solicitud enviada. Conducción revisará tus datos y te notificará cuando tu acceso a la plataforma esté habilitado.",
+        );
+        setAlumniDni("");
+        setAlumniName("");
+        setAlumniGradYear("");
+        setAlumniEmail("");
+      }
+    } catch {
+      setAlumniError("Error de red al enviar la solicitud. Intentá nuevamente.");
+    } finally {
+      setAlumniBusy(false);
+    }
+  }
+
   return (
-    <div className="min-h-screen aero-canvas-glow flex items-center justify-center p-4 md:p-8">
+    <div className="min-h-screen aero-canvas-glow flex flex-col items-center justify-center p-4 md:p-8 gap-6">
       <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-5 gap-6">
         {/* Panel institucional */}
         <div className="lg:col-span-2 glass-panel rounded-2xl p-6 flex flex-col justify-between gap-6 aero-glow">
@@ -102,23 +147,9 @@ function LoginFormContent() {
             </div>
           </div>
 
-          {/* Bloque 3: Acceso directo público a Autogestión de Inscripción a Mesas Completa Carrera */}
-          <div className="rounded-2xl bg-gradient-to-br from-amber-950/60 to-violet-950/50 border border-amber-400/50 p-4 space-y-2.5">
-            <p className="text-xs font-bold text-amber-200 flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-[16px]">workspace_premium</span>
-              <span>¿Terminaste 6.° Año y adeudás materias?</span>
-            </p>
-            <p className="text-[11px] text-slate-300 leading-relaxed">
-              Consultá tus materias pendientes con tu DNI e inscribite online a las mesas examinadoras de{" "}
-              <strong>Completa Carrera</strong>.
-            </p>
-            <Link
-              href="/inscripcion-completa-carrera"
-              className="w-full min-h-[42px] px-3.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 transition"
-            >
-              <span className="material-symbols-outlined text-[17px]">edit_document</span>
-              <span>Inscripción a Mesas Completa Carrera</span>
-            </Link>
+          <div className="rounded-xl bg-slate-900/70 border border-slate-700/60 p-3 text-xs text-slate-400">
+            El acceso institucional requiere cuenta <span className="text-cyan-300 font-mono">@abc.gob.ar</span>{" "}
+            habilitada por Conducción. Las familias y estudiantes ingresan con su correo registrado.
           </div>
         </div>
 
@@ -136,7 +167,6 @@ function LoginFormContent() {
               </p>
             </div>
 
-            {/* Bloque 1: Mensaje amigable al cerrarse la sesión por 20 minutos de inactividad */}
             {inactivityLogout && (
               <div className="rounded-xl bg-amber-950/75 border border-amber-400/60 px-4 py-3 text-sm text-amber-100 flex items-start gap-2.5">
                 <span className="material-symbols-outlined text-amber-300 text-[20px] mt-0.5 shrink-0">schedule</span>
@@ -190,7 +220,6 @@ function LoginFormContent() {
               </div>
             </div>
 
-            {/* Bloque 2.2: Acceso por DNI y correo para Rol Estudiante / Egresados históricos */}
             <div className="border-t border-slate-800 pt-4 space-y-3">
               <button
                 type="button"
@@ -225,7 +254,7 @@ function LoginFormContent() {
                       />
                     </div>
                     <div>
-                      <label className="text-slate-400">Correo registrado (opcional en históricos)</label>
+                      <label className="text-slate-400">Correo registrado</label>
                       <input
                         type="email"
                         value={studentEmail}
@@ -254,6 +283,106 @@ function LoginFormContent() {
             <span className="text-slate-300 font-semibold">Solicitá la habilitación a Conducción / Preceptoría.</span>
           </div>
         </div>
+      </div>
+
+      {/* Fase 23.3: Bloque ubicado DEBAJO del formulario de inicio de sesión */}
+      <div className="w-full max-w-4xl glass-panel rounded-2xl p-5 sm:p-6 border border-amber-400/50 bg-gradient-to-br from-amber-950/35 to-violet-950/30 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-1">
+            <h3 className="text-base font-bold text-amber-200 flex items-center gap-2">
+              <span className="material-symbols-outlined text-[20px]">workspace_premium</span>
+              <span>¿Terminaste 6° Año y adeudás materias?</span>
+            </h3>
+            <p className="text-sm text-slate-200">
+              Completa el formulario para darte acceso a la App e inscribirte a las mesas completa carrera.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setShowAlumniForm((v) => !v);
+              setAlumniError(null);
+            }}
+            className="min-h-[42px] px-5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs shrink-0 cursor-pointer transition shadow-[0_0_16px_rgba(251,191,36,0.28)]"
+          >
+            {showAlumniForm ? "Ocultar formulario" : "Completar formulario de acceso"}
+          </button>
+        </div>
+
+        {alumniSuccess && (
+          <div className="rounded-xl bg-emerald-950/75 border border-emerald-400/60 px-4 py-3.5 text-sm text-emerald-100 flex items-start gap-2.5">
+            <span className="material-symbols-outlined text-emerald-300 text-[20px] mt-0.5 shrink-0">check_circle</span>
+            <span>{alumniSuccess}</span>
+          </div>
+        )}
+
+        {showAlumniForm && (
+          <form
+            onSubmit={handleAlumniRequestSubmit}
+            className="rounded-xl bg-slate-950/75 border border-amber-400/35 p-4 space-y-3 text-xs"
+          >
+            {alumniError && (
+              <div className="rounded-lg bg-rose-950/60 border border-rose-400/50 px-3 py-2 text-rose-200">
+                {alumniError}
+              </div>
+            )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label className="text-slate-300 font-semibold">DNI *</label>
+                <input
+                  required
+                  value={alumniDni}
+                  onChange={(e) => setAlumniDni(e.target.value)}
+                  placeholder="Sin puntos"
+                  className="mt-1 w-full min-h-[40px] rounded-xl bg-slate-900 border border-slate-700 px-3 text-white font-mono"
+                />
+              </div>
+              <div>
+                <label className="text-slate-300 font-semibold">Apellido y Nombre *</label>
+                <input
+                  required
+                  value={alumniName}
+                  onChange={(e) => setAlumniName(e.target.value)}
+                  placeholder="Ej.: Pérez, Lucía"
+                  className="mt-1 w-full min-h-[40px] rounded-xl bg-slate-900 border border-slate-700 px-3 text-white"
+                />
+              </div>
+              <div>
+                <label className="text-slate-300 font-semibold">Año de egreso *</label>
+                <input
+                  required
+                  type="number"
+                  min={1980}
+                  max={2035}
+                  value={alumniGradYear}
+                  onChange={(e) => setAlumniGradYear(e.target.value)}
+                  placeholder="Ej.: 2024"
+                  className="mt-1 w-full min-h-[40px] rounded-xl bg-slate-900 border border-slate-700 px-3 text-white font-mono"
+                />
+              </div>
+              <div>
+                <label className="text-slate-300 font-semibold">Correo electrónico *</label>
+                <input
+                  required
+                  type="email"
+                  value={alumniEmail}
+                  onChange={(e) => setAlumniEmail(e.target.value)}
+                  placeholder="tucorreo@gmail.com"
+                  className="mt-1 w-full min-h-[40px] rounded-xl bg-slate-900 border border-slate-700 px-3 text-white"
+                />
+              </div>
+            </div>
+            <div className="flex justify-end pt-1">
+              <button
+                type="submit"
+                disabled={alumniBusy}
+                className="min-h-[42px] px-6 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-xs cursor-pointer disabled:opacity-50"
+              >
+                {alumniBusy ? "Enviando solicitud..." : "Enviar solicitud de acceso"}
+              </button>
+            </div>
+          </form>
+        )}
       </div>
     </div>
   );

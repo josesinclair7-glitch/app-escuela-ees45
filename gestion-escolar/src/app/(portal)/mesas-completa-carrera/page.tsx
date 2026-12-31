@@ -13,6 +13,12 @@ export default function MesasCompletaCarreraPage() {
   const [resendConfigured, setResendConfigured] = useState(false);
 
   const [statusFilter, setStatusFilter] = useState<"todas" | "pendiente" | "mesa_asignada">("todas");
+  const [activeTab, setActiveTab] = useState<"mesas" | "acceso">("mesas");
+  const [alumniRequests, setAlumniRequests] = useState<any[]>([]);
+  const [alumniPendingCount, setAlumniPendingCount] = useState(0);
+  const [busyAlumniId, setBusyAlumniId] = useState<string | null>(null);
+  const [rejectModalItem, setRejectModalItem] = useState<any | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
   const [searchQ, setSearchQ] = useState("");
   const [msg, setMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
@@ -66,6 +72,12 @@ export default function MesasCompletaCarreraPage() {
       setResendConfigured(Boolean(d.resendConfigured));
       if (!manualForm.subjectId && d.subjects?.[0]?.id) {
         setManualForm((p) => ({ ...p, subjectId: d.subjects[0].id, yearLevel: d.subjects[0].yearLevel }));
+      }
+      const accRes = await fetch("/api/completa-carrera/access-requests", { cache: "no-store" });
+      if (accRes.ok) {
+        const accData = await accRes.json();
+        setAlumniRequests(accData.requests ?? []);
+        setAlumniPendingCount(Number(accData.pendingCount ?? 0));
       }
     } finally {
       setLoading(false);
@@ -185,6 +197,26 @@ export default function MesasCompletaCarreraPage() {
     await loadAll();
   }
 
+  async function handleAlumniDecision(id: string, action: "authorize" | "reject", reason?: string) {
+    setBusyAlumniId(id);
+    setMsg(null);
+    const res = await fetch("/api/completa-carrera/access-requests", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, action, rejectionReason: reason || null }),
+    });
+    const d = await res.json();
+    setBusyAlumniId(null);
+    if (!res.ok) {
+      setMsg({ type: "err", text: d.error || "No se pudo procesar la solicitud." });
+      return;
+    }
+    setRejectModalItem(null);
+    setRejectReason("");
+    setMsg({ type: "ok", text: d.message });
+    await loadAll();
+  }
+
   if (forbidden) {
     return (
       <div className="glass-panel rounded-2xl p-8 text-center border-rose-500/40 space-y-2">
@@ -259,6 +291,135 @@ export default function MesasCompletaCarreraPage() {
         </div>
       )}
 
+      {/* Selector de pestañas: Mesas vs. Solicitudes de Acceso (Exalumnos) */}
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => setActiveTab("mesas")}
+          className={`min-h-[42px] px-4 rounded-xl text-xs font-bold border cursor-pointer flex items-center gap-2 ${
+            activeTab === "mesas"
+              ? "bg-amber-400 text-slate-950 border-amber-300"
+              : "bg-slate-900/80 border-slate-700 text-slate-300"
+          }`}
+        >
+          <span className="material-symbols-outlined text-[18px]">workspace_premium</span>
+          <span>Bandeja de Mesas y Solicitudes ({requests.length})</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("acceso")}
+          className={`min-h-[42px] px-4 rounded-xl text-xs font-bold border cursor-pointer flex items-center gap-2 ${
+            activeTab === "acceso"
+              ? "bg-cyan-400 text-slate-950 border-cyan-300"
+              : "bg-slate-900/80 border-slate-700 text-slate-300"
+          }`}
+        >
+          <span className="material-symbols-outlined text-[18px]">person_check</span>
+          <span>Solicitudes de Acceso (Exalumnos)</span>
+          {alumniPendingCount > 0 && (
+            <span className="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-extrabold">
+              {alumniPendingCount}
+            </span>
+          )}
+        </button>
+      </div>
+
+      {activeTab === "acceso" && (
+        <div className="glass-panel rounded-2xl p-5 space-y-4 border border-cyan-400/35">
+          <div>
+            <h2 className="text-base font-bold text-white">Solicitudes de Acceso (Exalumnos)</h2>
+            <p className="text-xs text-slate-400">
+              Autorizá el ingreso de exalumnos al rol Estudiante (Egresado no titulado) usando su DNI y correo electrónico.
+            </p>
+          </div>
+          {alumniRequests.length === 0 ? (
+            <p className="text-xs text-slate-400 py-6 text-center">
+              No hay solicitudes de acceso de exalumnos registradas.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead className="bg-slate-900/80 text-slate-400 uppercase text-[10px]">
+                  <tr>
+                    <th className="text-left px-3 py-2.5">Fecha envío</th>
+                    <th className="text-left px-3 py-2.5">DNI</th>
+                    <th className="text-left px-3 py-2.5">Apellido y Nombre</th>
+                    <th className="text-center px-3 py-2.5">Año de egreso</th>
+                    <th className="text-left px-3 py-2.5">Correo electrónico</th>
+                    <th className="text-center px-3 py-2.5">Estado</th>
+                    <th className="text-right px-3 py-2.5">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/70">
+                  {alumniRequests.map((ar) => (
+                    <tr key={ar.id} className="hover:bg-slate-800/35">
+                      <td className="px-3 py-2.5 font-mono text-slate-400">
+                        {new Date(ar.createdAt).toLocaleString("es-AR", {
+                          day: "2-digit",
+                          month: "2-digit",
+                          year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </td>
+                      <td className="px-3 py-2.5 font-mono text-cyan-200 font-bold">{ar.dni}</td>
+                      <td className="px-3 py-2.5 font-bold text-white">{ar.fullName}</td>
+                      <td className="px-3 py-2.5 text-center font-mono text-amber-200">{ar.graduationYear}</td>
+                      <td className="px-3 py-2.5 font-mono text-slate-200">{ar.email}</td>
+                      <td className="px-3 py-2.5 text-center">
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border ${
+                            ar.status === "autorizado"
+                              ? "bg-emerald-500/20 border-emerald-400/50 text-emerald-200"
+                              : ar.status === "rechazado"
+                                ? "bg-rose-500/20 border-rose-400/50 text-rose-200"
+                                : "bg-amber-500/20 border-amber-400/50 text-amber-200"
+                          }`}
+                        >
+                          {ar.status}
+                        </span>
+                        {ar.rejectionReason && (
+                          <div className="text-[10px] text-rose-300 mt-0.5">{ar.rejectionReason}</div>
+                        )}
+                      </td>
+                      <td className="px-3 py-2.5 text-right">
+                        {ar.status === "pendiente" ? (
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={busyAlumniId === ar.id}
+                              onClick={() => void handleAlumniDecision(ar.id, "authorize")}
+                              className="px-3 py-1.5 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-[11px] cursor-pointer disabled:opacity-50"
+                            >
+                              Autorizar acceso
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busyAlumniId === ar.id}
+                              onClick={() => {
+                                setRejectModalItem(ar);
+                                setRejectReason("");
+                              }}
+                              className="px-3 py-1.5 rounded-lg bg-rose-950/70 border border-rose-400/50 text-rose-200 font-bold text-[11px] cursor-pointer disabled:opacity-50"
+                            >
+                              Rechazar
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-[11px] text-slate-500">Procesada</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {activeTab === "mesas" && (
+      <div className="space-y-5">
       {/* Barra flotante cuando hay solicitudes seleccionadas para conformar mesa */}
       {selectedList.length > 0 && (
         <div className="rounded-2xl bg-cyan-950/85 border-2 border-cyan-400/70 p-4 flex flex-wrap items-center justify-between gap-3">
@@ -822,6 +983,51 @@ export default function MesasCompletaCarreraPage() {
                 className="min-h-[38px] px-5 rounded-xl bg-amber-400 text-slate-950 font-extrabold cursor-pointer disabled:opacity-50"
               >
                 {busyManual ? "Creando acta..." : "Crear Mesa Histórica y Acta Volante"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+      </div>
+      )}
+
+      {/* Modal motivo breve al Rechazar solicitud de exalumno */}
+      {rejectModalItem && (
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handleAlumniDecision(rejectModalItem.id, "reject", rejectReason);
+            }}
+            className="glass-panel rounded-2xl max-w-md w-full p-5 border border-rose-400/50 space-y-3 text-xs"
+          >
+            <h3 className="text-base font-bold text-white">Rechazar solicitud de acceso</h3>
+            <p className="text-slate-300">
+              Vas a rechazar el alta de <strong>{rejectModalItem.fullName}</strong> (DNI {rejectModalItem.dni}) sin
+              otorgar acceso a la plataforma.
+            </p>
+            <div>
+              <label className="text-slate-400">Motivo breve (opcional)</label>
+              <input
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+                placeholder="Ej.: DNI no coincide con registros del establecimiento"
+                className="mt-1 w-full min-h-[38px] rounded-xl bg-slate-900 border border-slate-700 px-3 text-white"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={() => setRejectModalItem(null)}
+                className="min-h-[38px] px-4 rounded-xl bg-slate-800 font-semibold cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="min-h-[38px] px-4 rounded-xl bg-rose-500 text-white font-bold cursor-pointer"
+              >
+                Confirmar rechazo
               </button>
             </div>
           </form>
