@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "749857612694",
+    "project_id": "ees45-gestion-2026",
+    "storage_bucket": "ees45-gestion-2026.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:749857612694:android:7434e242463b06172af3b7",
+        "android_client_info": {
+          "package_name": "ar.gob.abc.ees45.gestionescolar"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC1nirIUMWo9x0ufZJMT79A6RGCePHb-Yg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

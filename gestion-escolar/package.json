@@ -1,0 +1,58 @@
+{
+  "name": "gestion-escolar-integral",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "GESTIÓN ESCOLAR INTEGRAL — E.E.S. N° 45 (PBA) — Res. Conjunta 1650/24",
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx scripts/migrate.ts",
+    "db:seed": "tsx scripts/seed.ts",
+    "db:reset": "tsx scripts/reset.ts",
+    "test": "tsx --test tests/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "android:sync": "npx cap sync android",
+    "android:open": "npx cap open android"
+  },
+  "dependencies": {
+    "@auth/core": "latest",
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/push-notifications": "latest",
+    "@electric-sql/pglite": "^0.6.3",
+    "drizzle-orm": "^0.45.4",
+    "exceljs": "^4.4.0",
+    "firebase-admin": "latest",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "latest",
+    "next": "^16.5.3",
+    "next-auth": "5.0.0-beta.32",
+    "nodemailer": "latest",
+    "postgres": "latest",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "recharts": "^3.11.3",
+    "server-only": "^0.0.1",
+    "zod": "latest"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "latest",
+    "@types/nodemailer": "latest",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "drizzle-kit": "^0.31.11",
+    "tailwindcss": "^4.3.5",
+    "tsx": "latest",
+    "typescript": "latest"
+  },
+  "allowScripts": {
+    "esbuild@0.18.20": true,
+    "esbuild@0.25.12": true,
+    "esbuild@0.28.2": true
+  }
+}

@@ -1,0 +1,30 @@
+# Dependencias y caché de compilación
+**/node_modules/
+**/.next/
+*.tsbuildinfo
+next-env.d.ts
+gestion-escolar/android/app/build/
+gestion-escolar/android/.gradle/
+
+# Secretos y variables de entorno locales
+.env
+.env.local
+.env.*.local
+**/.env
+**/.env.local
+**/.env.*.local
+
+# Base de datos local y cuarentena temporal
+.gei-data/
+.data/
+_backup_limpieza/
+gestion-escolar/uploads/
+
+# Planillas con datos personales reales (DNIs, correos y teléfonos)
+DOCENTES Y MATERIAS/
+referencia_stitch/ACCESOS_APP_ESCUELA_45.xlsx
+
+# Archivos locales del editor y sistema operativo
+.vscode/
+.DS_Store
+Thumbs.db

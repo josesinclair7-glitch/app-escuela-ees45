@@ -1,0 +1,14 @@
+{
+  "name": "GESTIÓN ESCOLAR INTEGRAL — E.E.S. N° 45",
+  "short_name": "EES45 Gestión",
+  "description": "Sistema Integral de Gestión Escolar — E.E.S. N° 45 Ciencias Sociales (Res. 1650/24)",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#070B14",
+  "theme_color": "#00F0FF",
+  "orientation": "any",
+  "icons": [
+    { "src": "/escudo-ees45.jpeg", "sizes": "512x512", "type": "image/jpeg", "purpose": "any maskable" },
+    { "src": "/escudo-ees45.jpeg", "sizes": "192x192", "type": "image/jpeg", "purpose": "any" }
+  ]
+}

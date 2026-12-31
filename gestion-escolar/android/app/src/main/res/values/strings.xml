@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Gestión Escolar Integral EES45</string>
+    <string name="title_activity_main">Gestión Escolar Integral EES45</string>
+    <string name="package_name">ar.gob.abc.ees45.gestionescolar</string>
+    <string name="custom_url_scheme">ar.gob.abc.ees45.gestionescolar</string>
+</resources>
