@@ -42,15 +42,22 @@ export function isInstitutionalDomain(email: string): boolean {
 
 const providers = [];
 
-if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
+const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
+const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
+const oauthScope =
+  process.env.ENABLE_GOOGLE_DRIVE_OAUTH_SCOPE === "true"
+    ? "openid email profile https://www.googleapis.com/auth/drive.readonly"
+    : "openid email profile";
+
+if (googleClientId && googleClientSecret) {
   providers.push(
     Google({
-      clientId: process.env.GOOGLE_CLIENT_ID,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+      clientId: googleClientId,
+      clientSecret: googleClientSecret,
       authorization: {
         params: {
           prompt: "select_account",
-          scope: "openid email profile https://www.googleapis.com/auth/drive.readonly",
+          scope: oauthScope,
         },
       },
     }),
@@ -59,7 +66,7 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   secret:
-    process.env.AUTH_SECRET ||
+    process.env.AUTH_SECRET?.trim() ||
     (process.env.NODE_ENV !== "production" ? "local-fallback-set-AUTH_SECRET-in-production" : undefined),
   trustHost: true,
   session: { strategy: "jwt", maxAge: 60 * 60 * 12 },
