@@ -23,7 +23,13 @@ async function createDb(): Promise<DB> {
     const { migrate } = await import("drizzle-orm/postgres-js/migrator");
     const client = postgres(url, { max: 10, prepare: false, ssl: url.includes("localhost") ? false : "require" });
     const db = drizzle(client, { schema });
-    await migrate(db, { migrationsFolder: MIGRATIONS });
+    if (fs.existsSync(MIGRATIONS)) {
+      try {
+        await migrate(db, { migrationsFolder: MIGRATIONS });
+      } catch (err) {
+        console.warn("[db] migrate skipped/notice:", err instanceof Error ? err.message : err);
+      }
+    }
     return db as unknown as DB;
   }
   // Desarrollo / instalación local: PostgreSQL embebido (PGlite) persistido fuera del árbol vigilado por Next.js/Turbopack.

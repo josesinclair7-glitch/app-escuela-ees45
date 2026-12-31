@@ -11,6 +11,9 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["192.168.0.16", "localhost", "10.0.2.2"],
   serverExternalPackages: ["@electric-sql/pglite", "exceljs", "firebase-admin", "nodemailer", "jspdf", "jspdf-autotable", "postgres"],
+  outputFileTracingIncludes: {
+    "/*": ["./drizzle/**/*"],
+  },
   experimental: { serverActions: { bodySizeLimit: "25mb" } },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
