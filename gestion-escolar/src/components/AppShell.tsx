@@ -247,11 +247,6 @@ export default function AppShell({
               <span className="font-semibold" style={{ color: theme.badgeText }}>
                 {theme.label}
               </span>
-              {user.isTest && (
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">
-                  TEST
-                </span>
-              )}
             </div>
           )}
 
