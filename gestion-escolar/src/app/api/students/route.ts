@@ -4,6 +4,7 @@ import { getDb, schema } from "@/db";
 import { requireUser, handleApiError, getAccessibleSectionIds } from "@/lib/rbac";
 import { generateLegajo, inferLegajoYear } from "@/lib/legajo";
 import { notifyEnrollmentMovement } from "@/lib/movement-notifications";
+import { syncStudentEmailAndAccount } from "@/lib/student-account";
 import { recordAudit } from "@/lib/audit";
 import { and, asc, desc, eq, ilike, isNull, or } from "drizzle-orm";
 
@@ -153,7 +154,7 @@ export async function GET(req: Request) {
           : eq(schema.enrollments.studentId, schema.students.id),
       )
       .leftJoin(schema.sections, eq(schema.sections.id, schema.enrollments.sectionId))
-      .where(isNull(schema.students.deletedAt))
+      .where(and(isNull(schema.students.deletedAt), eq(schema.students.isHistoricalExternal, false)))
       .orderBy(asc(schema.students.lastName), asc(schema.students.firstName));
 
     // Último movimiento de salida para detallar motivo/fecha/escuela en archivados

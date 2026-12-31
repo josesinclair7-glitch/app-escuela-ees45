@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDb, schema } from "@/db";
-import { requireUser, handleApiError } from "@/lib/rbac";
+import { requireUser, handleApiError, getAccessibleSectionIds } from "@/lib/rbac";
 import { sortByOfficialSubjectOrder } from "@/lib/subject-order";
 import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
 
@@ -34,7 +34,7 @@ function getCurrentWeekBoundsAr(): { todayIso: string; mondayIso: string; friday
  */
 export async function GET(req: Request) {
   try {
-    const user = await requireUser(["conduccion", "docente", "preceptor", "eoe"]);
+    const user = await requireUser(["conduccion", "docente", "preceptor", "eoe", "familia", "estudiante"]);
     const db = await getDb();
     const { searchParams } = new URL(req.url);
     const sectionId = searchParams.get("sectionId");
@@ -51,13 +51,19 @@ export async function GET(req: Request) {
       });
     }
 
-    const sections = await db
+    const allSections = await db
       .select()
       .from(schema.sections)
       .where(eq(schema.sections.schoolYearId, activeCycle.id))
       .orderBy(asc(schema.sections.yearLevel), asc(schema.sections.divisionNumber));
 
-    const targetSecId = sectionId || sections[0]?.id || null;
+    const allowedSecIds =
+      user.role === "familia" || user.role === "estudiante" ? await getAccessibleSectionIds(user) : null;
+    const sections =
+      allowedSecIds === null ? allSections : allSections.filter((s) => allowedSecIds.includes(s.id));
+
+    const targetSecId =
+      sectionId && sections.some((s) => s.id === sectionId) ? sectionId : (sections[0]?.id ?? null);
 
     const rawRows = targetSecId
       ? await db

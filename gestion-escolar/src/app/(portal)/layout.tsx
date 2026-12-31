@@ -6,6 +6,7 @@ import AppShell from "@/components/AppShell";
 import OfflineSyncProvider from "@/components/OfflineSyncProvider";
 import DailyWelcomeModal from "@/components/DailyWelcomeModal";
 import EnrollmentMovementModal from "@/components/EnrollmentMovementModal";
+import SessionInactivityGuard from "@/components/SessionInactivityGuard";
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
@@ -27,6 +28,7 @@ export default async function PortalLayout({ children }: { children: React.React
       activeCycleYear={active?.year ?? 2026}
     >
       <OfflineSyncProvider>
+        <SessionInactivityGuard />
         <DailyWelcomeModal
           user={{
             id: session.user.id,

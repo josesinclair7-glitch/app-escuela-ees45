@@ -54,10 +54,10 @@ export async function GET(req: Request) {
     const courseSubjectId = searchParams.get("courseSubjectId");
     const boletinStudentId = searchParams.get("boletinStudentId") ?? searchParams.get("studentId");
 
-    // 1. Perfil FAMILIA: devuelve boletines anuales completos (formato BOLETIN.png) de sus estudiantes vinculados
-    if (user.role === "familia") {
+    // 1. Perfil FAMILIA y ESTUDIANTE: devuelve boletines anuales completos (formato BOLETIN.png) de sus estudiantes vinculados
+    if (user.role === "familia" || user.role === "estudiante") {
       const linked = await getLinkedStudentIds(user.id);
-      if (!linked.length) return NextResponse.json({ role: "familia", boletines: [] });
+      if (!linked.length) return NextResponse.json({ role: user.role, boletines: [] });
       const targetIds = boletinStudentId ? (linked.includes(boletinStudentId) ? [boletinStudentId] : []) : linked;
       if (!targetIds.length) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
 
@@ -66,7 +66,7 @@ export async function GET(req: Request) {
         const b = await getStudentAnnualBoletin(sid);
         if (b) boletines.push(b);
       }
-      return NextResponse.json({ role: "familia", boletines });
+      return NextResponse.json({ role: user.role, boletines });
     }
 
     // 2. Vista previa individual de Boletín (para Conducción, Preceptor, EOE o Docente sobre sus estudiantes)

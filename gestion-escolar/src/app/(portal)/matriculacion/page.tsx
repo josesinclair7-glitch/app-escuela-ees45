@@ -95,6 +95,8 @@ export default function MatriculacionPage() {
   // Legajo Drawer
   const [selectedId, setSelectedId] = useState<string | null>(sp.get("student"));
   const [legajo, setLegajo] = useState<any>(null);
+  const [legajoEmailDraft, setLegajoEmailDraft] = useState("");
+  const [savingLegajoEmail, setSavingLegajoEmail] = useState(false);
   const [moveType, setMoveType] = useState("cambio_seccion");
   const [moveSection, setMoveSection] = useState("");
   const [moveReason, setMoveReason] = useState("");
@@ -286,7 +288,10 @@ export default function MatriculacionPage() {
     }
     fetch(`/api/students/${selectedId}`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setLegajo(d));
+      .then((d) => {
+        setLegajo(d);
+        setLegajoEmailDraft(d?.student?.email ?? "");
+      });
   }, [selectedId]);
 
   if (forbidden) {
@@ -1318,6 +1323,54 @@ export default function MatriculacionPage() {
               <div className="col-span-2"><span className="text-slate-400">Domicilio:</span> {legajo.student.address ?? "-"}</div>
               <div><span className="text-slate-400">Teléfono:</span> {legajo.student.mobile ?? legajo.student.phone ?? "-"}</div>
               <div><span className="text-slate-400">Ingreso:</span> {legajo.student.entryDate ?? "-"}</div>
+              <div className="col-span-2 pt-2 border-t border-slate-800/80 space-y-1.5">
+                <label className="block text-[11px] font-bold text-cyan-200">
+                  Correo electrónico del estudiante (Acceso Rol Estudiante y Mesas Completa Carrera)
+                </label>
+                {canManageMatricula ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="email"
+                      value={legajoEmailDraft}
+                      onChange={(e) => setLegajoEmailDraft(e.target.value)}
+                      placeholder="estudiante@correo.com"
+                      className="flex-1 min-w-[200px] min-h-[36px] rounded-lg bg-slate-900 border border-slate-700 px-3 text-xs text-white"
+                    />
+                    <button
+                      type="button"
+                      disabled={savingLegajoEmail}
+                      onClick={async () => {
+                        setSavingLegajoEmail(true);
+                        const res = await fetch(`/api/students/${legajo.student.id}`, {
+                          method: "PATCH",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ kind: "update_student_email", email: legajoEmailDraft }),
+                        });
+                        const d = await res.json();
+                        setSavingLegajoEmail(false);
+                        if (!res.ok) {
+                          setMessage(`Error al guardar correo: ${d.error}`);
+                        } else {
+                          setLegajo((prev: any) => ({
+                            ...prev,
+                            student: { ...prev.student, email: d.email },
+                          }));
+                          setMessage(
+                            d.email
+                              ? `Correo del estudiante actualizado (${d.email}) y habilitado para Rol Estudiante.`
+                              : "Correo del estudiante limpiado.",
+                          );
+                        }
+                      }}
+                      className="min-h-[36px] px-3.5 rounded-lg bg-cyan-400 text-slate-950 font-bold text-xs cursor-pointer disabled:opacity-50"
+                    >
+                      {savingLegajoEmail ? "Guardando..." : "Guardar correo"}
+                    </button>
+                  </div>
+                ) : (
+                  <p className="text-slate-200 font-mono">{legajo.student.email ?? "Sin correo registrado"}</p>
+                )}
+              </div>
               {legajo.student.originSchool && (
                 <div className="col-span-2"><span className="text-slate-400">Escuela de origen:</span> {legajo.student.originSchool}</div>
               )}

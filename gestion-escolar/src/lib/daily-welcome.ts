@@ -4,7 +4,7 @@
  * como en modo Offline en el cliente y en los tests unitarios.
  */
 
-export type WelcomeRole = "conduccion" | "docente" | "preceptor" | "eoe" | "familia";
+export type WelcomeRole = "conduccion" | "docente" | "preceptor" | "eoe" | "familia" | "estudiante";
 
 export type WelcomeCategory =
   | "conduccion_urgente"
@@ -374,6 +374,14 @@ const TIPS_BY_ROLE: Record<WelcomeRole, { title: string; text: string; href: str
       action: "Ver Asistencia",
     },
   ],
+  estudiante: [
+    {
+      title: "Tip rápido para Estudiantes",
+      text: "Desde tu portal podés consultar tu Boletín, el detalle de Asistencia, Horarios, Calendario Escolar y los Acuerdos Institucionales de Convivencia (AIC EES 45).",
+      href: "/estudiante",
+      action: "Ir a mi Portal",
+    },
+  ],
 };
 
 /** Frases alentadoras EXCLUSIVAS para roles institucionales (jamás se muestran al rol Familias). */
@@ -645,7 +653,7 @@ export function buildDailyWelcomeCard(ctx: DailyWelcomeContext): DailyWelcomeCar
     };
   }
 
-  if (chosen === "frase_docente" && ctx.role !== "familia") {
+  if (chosen === "frase_docente" && ctx.role !== "familia" && ctx.role !== "estudiante") {
     const idx = Math.min(
       TEACHER_ENCOURAGING_QUOTES.length - 1,
       Math.floor(rnd() * TEACHER_ENCOURAGING_QUOTES.length),

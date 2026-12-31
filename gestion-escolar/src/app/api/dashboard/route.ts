@@ -16,6 +16,9 @@ export async function GET(req: Request) {
     if (user.role === "familia") {
       return NextResponse.json({ role: "familia", redirectTo: "/familias" });
     }
+    if (user.role === "estudiante") {
+      return NextResponse.json({ role: "estudiante", redirectTo: "/estudiante" });
+    }
     const db = await getDb();
     const { searchParams } = new URL(req.url);
     const yearParam = searchParams.get("year");

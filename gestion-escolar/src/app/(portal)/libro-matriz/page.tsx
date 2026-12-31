@@ -47,6 +47,8 @@ export default function LibroMatrizPage() {
     owedPriorSubjects?: Array<{ subjectId: string; yearLevel: number; subjectName: string }>;
   } | null>(null);
   const [folioDraft, setFolioDraft] = useState<any>({});
+  const [studentEmailDraft, setStudentEmailDraft] = useState("");
+  const [savingEmail, setSavingEmail] = useState(false);
 
   // Alta / edición de materia en Libro Matriz
   const [entryForm, setEntryForm] = useState({
@@ -100,6 +102,7 @@ export default function LibroMatrizPage() {
       currentYearLevel: d.currentYearLevel ?? 6,
       owedPriorSubjects: d.owedPriorSubjects ?? [],
     });
+    setStudentEmailDraft(d.student?.email ?? "");
     setFolioDraft({
       bookNumber: d.folio?.bookNumber ?? "I",
       folioNumber: d.folio?.folioNumber ?? "",
@@ -475,6 +478,61 @@ export default function LibroMatrizPage() {
                     </div>
                   )}
                 </form>
+
+                {/* Bloque 2.1: Campo editable Correo electrónico en Libro Matriz */}
+                <div className="pt-3 border-t border-slate-800 flex flex-col sm:flex-row sm:items-end gap-2.5">
+                  <div className="flex-1">
+                    <label className="text-[11px] font-bold text-cyan-200">
+                      Correo electrónico del estudiante (credencial Rol Estudiante y avisos de Mesas Completa Carrera)
+                    </label>
+                    <input
+                      type="email"
+                      disabled={!canEditFolio}
+                      value={studentEmailDraft}
+                      onChange={(e) => setStudentEmailDraft(e.target.value)}
+                      placeholder="estudiante@correo.com"
+                      className="mt-1 w-full min-h-[36px] rounded-lg bg-slate-900 border border-slate-700 px-3 text-xs text-white disabled:opacity-60"
+                    />
+                  </div>
+                  {canEditFolio && (
+                    <button
+                      type="button"
+                      disabled={savingEmail}
+                      onClick={async () => {
+                        setSavingEmail(true);
+                        setMsg(null);
+                        const res = await fetch("/api/libro-matriz", {
+                          method: "PATCH",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            kind: "update_email",
+                            confirmed: true,
+                            studentId: selectedStudentId,
+                            email: studentEmailDraft,
+                          }),
+                        });
+                        const d = await res.json();
+                        setSavingEmail(false);
+                        if (!res.ok) {
+                          setMsg({ type: "err", text: d.error || "No se pudo actualizar el correo." });
+                        } else {
+                          setDetail((prev) =>
+                            prev ? { ...prev, student: { ...prev.student, email: d.email } } : prev,
+                          );
+                          setMsg({
+                            type: "ok",
+                            text: d.email
+                              ? `Correo guardado en Libro Matriz (${d.email}) y sincronizado con el Rol Estudiante.`
+                              : "Correo electrónico eliminado del registro.",
+                          });
+                        }
+                      }}
+                      className="min-h-[36px] px-4 rounded-xl bg-cyan-400 text-slate-950 font-bold text-xs cursor-pointer disabled:opacity-50"
+                    >
+                      {savingEmail ? "Guardando..." : "Guardar Correo"}
+                    </button>
+                  )}
+                </div>
               </div>
 
               {/* Tablas por año: 1° a 6° en orden curricular oficial con carga histórica para Conducción y EDTE (Fase 7 Módulo 7) */}

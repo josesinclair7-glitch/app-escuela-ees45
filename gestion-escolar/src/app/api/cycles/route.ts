@@ -11,6 +11,7 @@ import {
   type CycleClosureDecision,
 } from "@/lib/grade-math";
 import { syncStudentLibroMatriz } from "@/lib/libro-matriz";
+import { generateAndSaveCycleSnapshot } from "@/lib/historical-backup";
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 
 interface OwedSubjectRef {
@@ -409,43 +410,24 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: `El ciclo ${fromYear} ya se encuentra cerrado` }, { status: 409 });
     }
 
-    // 2. Respaldo automático y Archivo Histórico Inmutable antes de modificar la base de datos
-    const [snapStudents, snapEnrollments, snapGrades, snapAttendance, snapInterventions] = await Promise.all([
-      db.select().from(schema.students),
-      db.select().from(schema.enrollments).where(eq(schema.enrollments.schoolYearId, sourceCycle.id)),
-      db.select().from(schema.annualGrades).where(eq(schema.annualGrades.schoolYearId, sourceCycle.id)),
-      db.select().from(schema.attendanceInstitutional).where(eq(schema.attendanceInstitutional.schoolYearId, sourceCycle.id)),
-      db.select().from(schema.interventions),
-    ]);
+    // 2. Bloque 6: Snapshot histórico completo y persistido en PostgreSQL (compatible con Vercel + Supabase)
+    const snapResult = await generateAndSaveCycleSnapshot({
+      schoolYearId: sourceCycle.id,
+      year: fromYear,
+      actorUserId: user.id,
+      actorEmail: user.email,
+    });
 
-    const backupDir = path.resolve(process.cwd(), "..", ".gei-data", "backups");
-    fs.mkdirSync(backupDir, { recursive: true });
-    const backupFile = path.join(backupDir, `cycle_${fromYear}_${Date.now()}.json`);
-    fs.writeFileSync(
-      backupFile,
-      JSON.stringify(
-        {
-          archivedAt: new Date().toISOString(),
-          closedBy: user.email,
-          cycle: sourceCycle,
-          counts: {
-            students: snapStudents.length,
-            enrollments: snapEnrollments.length,
-            annualGrades: snapGrades.length,
-            attendance: snapAttendance.length,
-            interventions: snapInterventions.length,
-          },
-          students: snapStudents,
-          enrollments: snapEnrollments,
-          annualGrades: snapGrades,
-          attendanceInstitutional: snapAttendance,
-          interventions: snapInterventions,
-        },
-        null,
-        2,
-      ),
-      "utf-8",
-    );
+    let backupFile = `db://cycle_historical_snapshots/${fromYear}`;
+    try {
+      const backupDir = path.resolve(process.cwd(), "..", ".gei-data", "backups");
+      fs.mkdirSync(backupDir, { recursive: true });
+      const localFile = path.join(backupDir, `cycle_${fromYear}_${Date.now()}.json`);
+      fs.writeFileSync(localFile, JSON.stringify(snapResult.payload, null, 2), "utf-8");
+      backupFile = localFile;
+    } catch {
+      // En entornos serverless (Vercel) el filesystem es de solo lectura: el respaldo persiste íntegro en PostgreSQL
+    }
 
     await db
       .insert(schema.settings)
@@ -455,13 +437,7 @@ export async function POST(req: Request) {
           archivedAt: new Date().toISOString(),
           backupFile,
           closedBy: user.email,
-          counts: {
-            students: snapStudents.length,
-            enrollments: snapEnrollments.length,
-            annualGrades: snapGrades.length,
-            attendance: snapAttendance.length,
-            interventions: snapInterventions.length,
-          },
+          counts: snapResult.counts,
         },
         updatedBy: user.id,
       })
@@ -472,6 +448,7 @@ export async function POST(req: Request) {
             archivedAt: new Date().toISOString(),
             backupFile,
             closedBy: user.email,
+            counts: snapResult.counts,
           },
           updatedBy: user.id,
           updatedAt: new Date(),

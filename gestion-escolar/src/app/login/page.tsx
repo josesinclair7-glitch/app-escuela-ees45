@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useState } from "react";
+import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
 
@@ -11,6 +12,8 @@ function mapAuthError(code: string | null): string | null {
       return "Acceso denegado: tu correo no figura en la lista de usuarios autorizados por Conducción o no pertenece al dominio institucional @abc.gob.ar.";
     case "Configuration":
       return "Falta configurar las credenciales de Google OAuth (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET) en las variables de entorno del servidor.";
+    case "CredentialsSignin":
+      return "No se encontró un estudiante/egresado habilitado con ese DNI y correo registrado. Verificá los datos o inscribite en Mesas Completa Carrera.";
     case "OAuthSignin":
     case "OAuthCallback":
     case "OAuthCallbackError":
@@ -23,11 +26,42 @@ function mapAuthError(code: string | null): string | null {
 function LoginFormContent() {
   const searchParams = useSearchParams();
   const [signingIn, setSigningIn] = useState(false);
+  const [showStudentDniBox, setShowStudentDniBox] = useState(false);
+  const [studentDni, setStudentDni] = useState("");
+  const [studentEmail, setStudentEmail] = useState("");
+  const [studentError, setStudentError] = useState<string | null>(null);
+  const [signingStudent, setSigningStudent] = useState(false);
+
   const urlError = mapAuthError(searchParams.get("error"));
+  const inactivityLogout = searchParams.get("reason") === "inactivity";
 
   async function handleGoogleLogin() {
     setSigningIn(true);
     await signIn("google", { callbackUrl: "/dashboard" });
+  }
+
+  async function handleStudentDniLogin(e: React.FormEvent) {
+    e.preventDefault();
+    setStudentError(null);
+    setSigningStudent(true);
+    try {
+      const res = await signIn("student-dni", {
+        dni: studentDni.trim(),
+        email: studentEmail.trim().toLowerCase(),
+        redirect: false,
+      });
+      if (!res || res.error) {
+        setStudentError(
+          "No se pudo validar tu DNI y correo. Si sos estudiante regular, pedí en Preceptoría que registren tu correo en tu Legajo; si sos egresado Completa Carrera, podés autogestionar tu inscripción abajo.",
+        );
+        setSigningStudent(false);
+      } else {
+        window.location.assign("/estudiante");
+      }
+    } catch {
+      setStudentError("Error de conexión al iniciar sesión.");
+      setSigningStudent(false);
+    }
   }
 
   return (
@@ -68,15 +102,29 @@ function LoginFormContent() {
             </div>
           </div>
 
-          <div className="rounded-xl bg-slate-900/70 border border-slate-700/60 p-3 text-xs text-slate-400">
-            El acceso institucional requiere cuenta <span className="text-cyan-300 font-mono">@abc.gob.ar</span>{" "}
-            habilitada por Conducción. Las familias ingresan con su cuenta Google previamente validada.
+          {/* Bloque 3: Acceso directo público a Autogestión de Inscripción a Mesas Completa Carrera */}
+          <div className="rounded-2xl bg-gradient-to-br from-amber-950/60 to-violet-950/50 border border-amber-400/50 p-4 space-y-2.5">
+            <p className="text-xs font-bold text-amber-200 flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-[16px]">workspace_premium</span>
+              <span>¿Terminaste 6.° Año y adeudás materias?</span>
+            </p>
+            <p className="text-[11px] text-slate-300 leading-relaxed">
+              Consultá tus materias pendientes con tu DNI e inscribite online a las mesas examinadoras de{" "}
+              <strong>Completa Carrera</strong>.
+            </p>
+            <Link
+              href="/inscripcion-completa-carrera"
+              className="w-full min-h-[42px] px-3.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 transition"
+            >
+              <span className="material-symbols-outlined text-[17px]">edit_document</span>
+              <span>Inscripción a Mesas Completa Carrera</span>
+            </Link>
           </div>
         </div>
 
         {/* Panel de autenticación oficial (Producción) */}
         <div className="lg:col-span-3 glass-panel rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-6">
-          <div className="space-y-6">
+          <div className="space-y-5">
             <div>
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-[11px] font-bold uppercase tracking-wider mb-2">
                 <span className="material-symbols-outlined text-[14px]">lock</span>
@@ -87,6 +135,17 @@ function LoginFormContent() {
                 Autenticación verificada con Google OAuth 2.0 y control de permisos por rol en servidor.
               </p>
             </div>
+
+            {/* Bloque 1: Mensaje amigable al cerrarse la sesión por 20 minutos de inactividad */}
+            {inactivityLogout && (
+              <div className="rounded-xl bg-amber-950/75 border border-amber-400/60 px-4 py-3 text-sm text-amber-100 flex items-start gap-2.5">
+                <span className="material-symbols-outlined text-amber-300 text-[20px] mt-0.5 shrink-0">schedule</span>
+                <span>
+                  Tu sesión se cerró automáticamente tras 20 minutos de inactividad. Vuelve a iniciar sesión para
+                  continuar.
+                </span>
+              </div>
+            )}
 
             {urlError && (
               <div className="rounded-xl bg-rose-950/60 border border-rose-500/40 px-4 py-3 text-sm text-rose-200 flex items-start gap-2.5">
@@ -105,30 +164,88 @@ function LoginFormContent() {
               <span>
                 {signingIn
                   ? "Redirigiendo a Google..."
-                  : "Continuar con Google (@abc.gob.ar / Familias validadas)"}
+                  : "Continuar con Google (@abc.gob.ar / Familias / Estudiantes)"}
               </span>
             </button>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="rounded-xl bg-slate-900/65 border border-slate-800 p-3.5 space-y-1">
                 <p className="text-xs font-bold text-cyan-200 flex items-center gap-1.5">
                   <span className="material-symbols-outlined text-[16px]">badge</span>
                   Personal Institucional
                 </p>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  Conducción, Docentes, Preceptores y EOE deben ingresar con su cuenta{" "}
+                  Conducción, Docentes, Preceptores y EOE ingresan con su cuenta{" "}
                   <span className="font-mono text-slate-200">@abc.gob.ar</span> autorizada.
                 </p>
               </div>
               <div className="rounded-xl bg-slate-900/65 border border-slate-800 p-3.5 space-y-1">
-                <p className="text-xs font-bold text-sky-200 flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-[16px]">family_restroom</span>
-                  Familias y Responsables
+                <p className="text-xs font-bold text-emerald-200 flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-[16px]">school</span>
+                  Familias y Estudiantes
                 </p>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  Ingresá con tu cuenta Google personal previamente vinculada por la escuela al legajo del estudiante.
+                  Ingresá con tu correo Google registrado en el legajo o Libro Matriz (o con DNI para egresados).
                 </p>
               </div>
+            </div>
+
+            {/* Bloque 2.2: Acceso por DNI y correo para Rol Estudiante / Egresados históricos */}
+            <div className="border-t border-slate-800 pt-4 space-y-3">
+              <button
+                type="button"
+                onClick={() => setShowStudentDniBox((v) => !v)}
+                className="text-xs font-bold text-emerald-300 hover:text-emerald-200 flex items-center gap-1.5 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[16px]">
+                  {showStudentDniBox ? "expand_less" : "id_card"}
+                </span>
+                <span>Acceso Estudiante / Egresado Completa Carrera con DNI</span>
+              </button>
+
+              {showStudentDniBox && (
+                <form
+                  onSubmit={handleStudentDniLogin}
+                  className="rounded-xl bg-slate-900/80 border border-emerald-400/35 p-3.5 space-y-2.5 text-xs"
+                >
+                  {studentError && (
+                    <p className="rounded-lg bg-rose-950/60 border border-rose-400/40 px-3 py-2 text-rose-200">
+                      {studentError}
+                    </p>
+                  )}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-slate-400">DNI del Estudiante / Egresado *</label>
+                      <input
+                        required
+                        value={studentDni}
+                        onChange={(e) => setStudentDni(e.target.value)}
+                        placeholder="Ej. 47123456"
+                        className="mt-1 w-full min-h-[38px] rounded-lg bg-slate-950 border border-slate-700 px-3 text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-slate-400">Correo registrado (opcional en históricos)</label>
+                      <input
+                        type="email"
+                        value={studentEmail}
+                        onChange={(e) => setStudentEmail(e.target.value)}
+                        placeholder="tucorreo@email.com"
+                        className="mt-1 w-full min-h-[38px] rounded-lg bg-slate-950 border border-slate-700 px-3 text-white"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex justify-end">
+                    <button
+                      type="submit"
+                      disabled={signingStudent}
+                      className="min-h-[38px] px-4 rounded-xl bg-emerald-400 text-slate-950 font-bold cursor-pointer disabled:opacity-50"
+                    >
+                      {signingStudent ? "Verificando..." : "Ingresar como Estudiante"}
+                    </button>
+                  </div>
+                </form>
+              )}
             </div>
           </div>
 

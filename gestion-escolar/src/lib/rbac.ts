@@ -183,6 +183,22 @@ export async function assertTeacherCanEdit(user: SessionUser): Promise<void> {
 
 export async function getLinkedStudentIds(userId: string): Promise<string[]> {
   const db = await getDb();
+  const [u] = await db
+    .select({ id: schema.users.id, role: schema.users.role, studentId: schema.users.studentId, email: schema.users.email })
+    .from(schema.users)
+    .where(eq(schema.users.id, userId))
+    .limit(1);
+
+  if (u?.role === "estudiante") {
+    if (u.studentId) return [u.studentId];
+    const [byMail] = await db
+      .select({ id: schema.students.id })
+      .from(schema.students)
+      .where(eq(schema.students.email, u.email))
+      .limit(1);
+    return byMail ? [byMail.id] : [];
+  }
+
   const rows = await db
     .select({ studentId: schema.familyLinks.studentId })
     .from(schema.familyLinks)
@@ -193,7 +209,7 @@ export async function getLinkedStudentIds(userId: string): Promise<string[]> {
 /** Verifica si un usuario puede consultar un estudiante específico. */
 export async function canAccessStudent(user: SessionUser, studentId: string): Promise<boolean> {
   if (user.role === "conduccion" || user.role === "eoe") return true;
-  if (user.role === "familia") {
+  if (user.role === "familia" || user.role === "estudiante") {
     const ids = await getLinkedStudentIds(user.id);
     return ids.includes(studentId);
   }
@@ -215,7 +231,7 @@ export async function assertCanEditGrade(
   periodId: string,
   courseSubjectId: string,
 ): Promise<{ exceptional: boolean }> {
-  if (user.role === "preceptor" || user.role === "eoe" || user.role === "familia") {
+  if (user.role === "preceptor" || user.role === "eoe" || user.role === "familia" || user.role === "estudiante") {
     throw new HttpError(403, "Su perfil no tiene permiso para modificar calificaciones");
   }
 

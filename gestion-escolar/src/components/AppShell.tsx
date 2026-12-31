@@ -307,8 +307,8 @@ export default function AppShell({
       <div className="flex-1 flex flex-col min-w-0">
         {/* Encabezado superior escritorio */}
         <div className="hidden lg:flex no-print items-center justify-between gap-4 px-6 py-3 border-b border-slate-800/70 glass-panel sticky top-0 z-20">
-          {/* Buscador global: oculto para Familias y Docentes (no acceden a legajos generales) */}
-          {user.role === "familia" ? (
+          {/* Buscador global: oculto para Familias, Estudiantes y Docentes (no acceden a legajos generales) */}
+          {user.role === "familia" || user.role === "estudiante" ? (
             <div className="flex items-center gap-3 text-xs text-sky-300">
               <span className="material-symbols-outlined text-[18px]">chat</span>
               <span>Contacto institucional WhatsApp:</span>

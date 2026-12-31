@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 
 const DECISION_LABELS: Record<string, string> = {
   promociona: "Promociona al año siguiente",
@@ -124,14 +125,23 @@ export default function CierreCicloPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          disabled={busy || data.active?.status === "cerrado"}
-          onClick={() => setShowModal(true)}
-          className="min-h-[44px] px-5 rounded-xl bg-gradient-to-r from-rose-500 to-amber-500 text-slate-950 font-black text-xs cursor-pointer disabled:opacity-40"
-        >
-          Cerrar Ciclo Lectivo {data.active?.year}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/archivo-historico"
+            className="min-h-[44px] px-4 rounded-xl bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 font-bold text-xs flex items-center gap-1.5"
+          >
+            <span className="material-symbols-outlined text-[18px]">inventory_2</span>
+            <span>Ciclo Lectivo Histórico y Backups (.JSON / .XLSX / .CSV / .PDF)</span>
+          </Link>
+          <button
+            type="button"
+            disabled={busy || data.active?.status === "cerrado"}
+            onClick={() => setShowModal(true)}
+            className="min-h-[44px] px-5 rounded-xl bg-gradient-to-r from-rose-500 to-amber-500 text-slate-950 font-black text-xs cursor-pointer disabled:opacity-40"
+          >
+            Cerrar Ciclo Lectivo {data.active?.year}
+          </button>
+        </div>
       </div>
 
       {msg && (
@@ -275,17 +285,25 @@ export default function CierreCicloPage() {
             onSubmit={handleExecuteClose}
             className="glass-panel rounded-2xl border-2 border-rose-500/60 max-w-lg w-full p-6 space-y-4 shadow-2xl"
           >
-            <div className="space-y-1">
+            <div className="space-y-2">
               <span className="text-[11px] font-mono text-rose-300 font-bold">
-                DOBLE CONFIRMACIÓN + RESPALDO AUTOMÁTICO
+                DOBLE CONFIRMACIÓN + SNAPSHOT HISTÓRICO MULTIFORMATO
               </span>
               <h3 className="text-lg font-bold text-white">
                 Confirmar Cierre del Ciclo Lectivo {data.active?.year}
               </h3>
-              <p className="text-xs text-slate-300">
-                Se generará un respaldo automático inmutable, se consolidará el Libro Matriz, se cerrarán los períodos
-                y se migrará la matrícula y planta docente al Ciclo <strong>{data.nextYear}</strong>.
-              </p>
+              <div className="rounded-xl bg-amber-950/60 border border-amber-400/50 p-3 text-xs text-amber-100 space-y-1">
+                <p className="font-bold text-amber-200">
+                  Aviso importante: se generará automáticamente el Backup Completo del Ciclo {data.active?.year} antes
+                  de preparar el año {data.nextYear}:
+                </p>
+                <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-slate-200">
+                  <li>Calificaciones de cursada, intensificación, actas volantes y mesas Completa Carrera.</li>
+                  <li>Asistencia diaria/por materia de estudiantes e inasistencias docentes.</li>
+                  <li>Derivaciones, fichas PPI, intervenciones del EOE y comunicados.</li>
+                  <li>Disponible luego en <strong>Ciclo Lectivo Histórico</strong> para descargar en .JSON, .XLSX, .CSV y .PDF.</li>
+                </ul>
+              </div>
             </div>
             <div className="space-y-3 text-xs">
               <div>

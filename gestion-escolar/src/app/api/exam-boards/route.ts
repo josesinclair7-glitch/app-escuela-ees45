@@ -481,6 +481,8 @@ export async function GET(req: Request) {
           examTime: schema.examBoards.examTime,
           yearLevel: schema.examBoards.yearLevel,
           actaCode: schema.examBoards.actaCode,
+          boardCategory: schema.examBoards.boardCategory,
+          customSubjectName: schema.examBoards.customSubjectName,
           subjectId: schema.examBoards.subjectId,
           presidentStaffId: schema.examBoards.presidentStaffId,
           vocal1StaffId: schema.examBoards.vocal1StaffId,
@@ -666,6 +668,8 @@ export async function GET(req: Request) {
       .select({
         id: schema.examBoards.id,
         period: schema.examBoards.period,
+        boardCategory: schema.examBoards.boardCategory,
+        customSubjectName: schema.examBoards.customSubjectName,
         subjectId: schema.examBoards.subjectId,
         subjectName: schema.subjects.name,
         yearLevel: schema.examBoards.yearLevel,
@@ -771,6 +775,7 @@ export async function GET(req: Request) {
             firstName: schema.students.firstName,
             dni: schema.students.dni,
             hasInclusionProject: schema.students.hasInclusionProject,
+            isHistoricalExternal: schema.students.isHistoricalExternal,
             initialPendingSaberes: schema.examBoardStudents.initialPendingSaberes,
             agostoGrade: schema.examBoardStudents.agostoGrade,
             agostoGradedBy: schema.examBoardStudents.agostoGradedBy,
@@ -848,6 +853,7 @@ export async function GET(req: Request) {
 
       return {
         ...b,
+        subjectName: b.customSubjectName || b.subjectName,
         presidentName: b.presidentStaffId ? staffMap.get(b.presidentStaffId) ?? "-" : "Sin asignar",
         vocal1Name: b.vocal1StaffId ? staffMap.get(b.vocal1StaffId) ?? "-" : "Sin asignar",
         vocal2Name: b.vocal2StaffId ? staffMap.get(b.vocal2StaffId) ?? "-" : "Sin asignar",

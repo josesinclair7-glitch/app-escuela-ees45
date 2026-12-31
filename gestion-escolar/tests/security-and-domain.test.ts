@@ -1119,3 +1119,21 @@ test("24. Fase 20: Ordenamiento de estudiantes Recursantes al final (regulares A
     ],
   );
 });
+
+test("25. Fases 21 y 22: Temporizador de inactividad 20 min / aviso 60s y nuevas tablas Completa Carrera + Snapshots Históricos", async () => {
+  const { INACTIVITY_TIMEOUT_MS, INACTIVITY_WARNING_MS } = await import(
+    "../src/components/SessionInactivityGuard"
+  );
+  assert.equal(INACTIVITY_TIMEOUT_MS, 1_200_000, "Inactividad exacta de 20 minutos (1.200.000 ms)");
+  assert.equal(INACTIVITY_WARNING_MS, 60_000, "Aviso preventivo exacto a los 60 segundos antes");
+
+  const { db, close } = await openCliDb();
+  try {
+    const mccCount = await db.select().from(schema.completaCarreraRequests);
+    const snapCount = await db.select().from(schema.cycleHistoricalSnapshots);
+    assert.ok(Array.isArray(mccCount));
+    assert.ok(Array.isArray(snapCount));
+  } finally {
+    await close();
+  }
+});

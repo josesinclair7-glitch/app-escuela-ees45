@@ -1,4 +1,4 @@
-export type RoleKey = "conduccion" | "docente" | "preceptor" | "eoe" | "familia";
+export type RoleKey = "conduccion" | "docente" | "preceptor" | "eoe" | "familia" | "estudiante";
 
 export interface RoleTheme {
   key: RoleKey;
@@ -80,6 +80,19 @@ export const ROLE_THEMES: Record<RoleKey, RoleTheme> = {
     badgeText: "#BAE6FD",
     description: "Asistencia, boletines, horarios y docentes, comunicados, biblioteca y calendario",
   },
+  estudiante: {
+    key: "estudiante",
+    label: "Portal de Estudiantes",
+    shortLabel: "Estudiante",
+    primary: "#34D399",
+    secondary: "#0284C7",
+    gradientFrom: "#6EE7B7",
+    gradientTo: "#0284C7",
+    containerBg: "rgba(6, 95, 70, 0.48)",
+    borderGlow: "rgba(52, 211, 153, 0.36)",
+    badgeText: "#A7F3D0",
+    description: "Boletín, asistencia, horarios, calendario, AIC y Mesas Completa Carrera",
+  },
 };
 
 export interface NavItem {
@@ -94,28 +107,31 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { id: "dashboard", label: "Tablero Institucional", href: "/dashboard", icon: "dashboard", roles: ["conduccion", "docente", "preceptor", "eoe"], mobileQuick: true },
   { id: "portal-familia", label: "Inicio Familias", href: "/familias", icon: "family_restroom", roles: ["familia"], mobileQuick: true },
-  { id: "asistencia-familias", label: "Asistencia e Inasistencias", href: "/asistencia-familias", icon: "fact_check", roles: ["familia"], mobileQuick: true },
-  { id: "comunicados-familia", label: "Comunicados", href: "/comunicados", icon: "mail", roles: ["familia"], mobileQuick: true },
+  { id: "portal-estudiante", label: "Inicio Estudiante", href: "/estudiante", icon: "school", roles: ["estudiante"], mobileQuick: true },
+  { id: "asistencia-familias", label: "Asistencia e Inasistencias", href: "/asistencia-familias", icon: "fact_check", roles: ["familia", "estudiante"], mobileQuick: true },
+  { id: "comunicados-familia", label: "Comunicados", href: "/comunicados", icon: "mail", roles: ["familia", "estudiante"], mobileQuick: true },
   { id: "matriculacion", label: "Matriculación y Legajos", href: "/matriculacion", icon: "badge", roles: ["conduccion", "preceptor", "eoe"] },
   { id: "asistencia", label: "Asistencia", href: "/asistencia", icon: "fact_check", roles: ["conduccion", "preceptor", "docente"], mobileQuick: true },
   { id: "cierre-registros", label: "Cierre de Registros", href: "/cierre-registros", icon: "event_available", roles: ["conduccion", "preceptor"] },
-  { id: "calificaciones", label: "Calificaciones y Boletines", href: "/calificaciones", icon: "grading", roles: ["conduccion", "docente", "preceptor", "eoe", "familia"], mobileQuick: true },
+  { id: "calificaciones", label: "Calificaciones y Boletines", href: "/calificaciones", icon: "grading", roles: ["conduccion", "docente", "preceptor", "eoe", "familia", "estudiante"], mobileQuick: true },
   { id: "edte", label: "Consola EDTE (Trayectorias)", href: "/edte", icon: "account_tree", roles: ["conduccion", "preceptor", "eoe", "docente"] },
   { id: "estudiantes-ppi", label: "Estudiantes PPI", href: "/estudiantes-ppi", icon: "diversity_3", roles: ["conduccion", "preceptor", "docente", "eoe"] },
   { id: "actas-volantes", label: "Actas Volantes", href: "/actas-volantes", icon: "description", roles: ["conduccion", "preceptor", "docente"] },
+  { id: "mesas-completa-carrera", label: "Mesas Completa Carrera", href: "/mesas-completa-carrera", icon: "workspace_premium", roles: ["conduccion"] },
   { id: "libro-matriz", label: "Libro Matriz", href: "/libro-matriz", icon: "menu_book", roles: ["conduccion", "preceptor"] },
   { id: "cierre-ciclo", label: "Cierre de Ciclo Lectivo", href: "/cierre-ciclo", icon: "event_repeat", roles: ["conduccion"] },
-  { id: "horarios", label: "Horarios por Curso", href: "/horarios", icon: "schedule", roles: ["conduccion", "docente", "preceptor", "eoe"] },
+  { id: "archivo-historico", label: "Ciclo Lectivo Histórico", href: "/archivo-historico", icon: "inventory_2", roles: ["conduccion", "docente", "preceptor", "eoe"] },
+  { id: "horarios", label: "Horarios por Curso", href: "/horarios", icon: "schedule", roles: ["conduccion", "docente", "preceptor", "eoe", "familia", "estudiante"] },
   { id: "docentes", label: "Docentes, Legajos y POFA", href: "/docentes", icon: "groups", roles: ["conduccion", "preceptor"] },
   { id: "asistencia-docente", label: "Asistencia Docente", href: "/asistencia-docente", icon: "how_to_reg", roles: ["conduccion"] },
   { id: "eoe", label: "Panel EOE", href: "/eoe", icon: "psychology", roles: ["conduccion", "eoe", "preceptor"] },
   { id: "familias", label: "Familias y Comunicados", href: "/familias", icon: "forum", roles: ["conduccion", "preceptor", "eoe", "docente"], mobileQuick: true },
   { id: "normativa", label: "Normativa (1650/24)", href: "/normativa", icon: "gavel", roles: ["conduccion", "docente", "preceptor"] },
-  { id: "biblioteca", label: "Biblioteca", href: "/biblioteca", icon: "local_library", roles: ["conduccion", "docente", "preceptor", "eoe", "familia"], mobileQuick: true },
-  { id: "calendario", label: "Calendario Escolar", href: "/calendario", icon: "calendar_month", roles: ["conduccion", "docente", "preceptor", "eoe", "familia"], mobileQuick: true },
+  { id: "biblioteca", label: "Biblioteca", href: "/biblioteca", icon: "local_library", roles: ["conduccion", "docente", "preceptor", "eoe", "familia", "estudiante"], mobileQuick: true },
+  { id: "calendario", label: "Calendario Escolar", href: "/calendario", icon: "calendar_month", roles: ["conduccion", "docente", "preceptor", "eoe", "familia", "estudiante"], mobileQuick: true },
   { id: "informes", label: "Informes y PDF", href: "/informes", icon: "picture_as_pdf", roles: ["conduccion"] },
   { id: "carteles-diarios", label: "Carteles Diarios", href: "/carteles-diarios", icon: "campaign", roles: ["conduccion"] },
-  { id: "asistente", label: "Asistente de Consultas", href: "/asistente", icon: "auto_awesome", roles: ["conduccion", "docente", "preceptor", "eoe", "familia"] },
+  { id: "asistente", label: "Asistente de Consultas", href: "/asistente", icon: "auto_awesome", roles: ["conduccion", "docente", "preceptor", "eoe", "familia", "estudiante"] },
   { id: "admin", label: "Administración Integral", href: "/admin", icon: "admin_panel_settings", roles: ["conduccion"] },
 ];
 

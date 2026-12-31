@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDb, schema } from "@/db";
-import { requireUser, handleApiError, getAccessibleSectionIds, canAccessStudent } from "@/lib/rbac";
+import { requireUser, handleApiError, getAccessibleSectionIds, canAccessStudent, getLinkedStudentIds } from "@/lib/rbac";
 import { recordAudit } from "@/lib/audit";
 import { notifyUser } from "@/lib/notifications";
 import { getStudentAnnualBoletin } from "@/lib/annual-grades";
@@ -9,7 +9,7 @@ import { and, asc, desc, eq, inArray, isNull, or } from "drizzle-orm";
 export async function GET() {
   try {
     // Fase 5 Módulo 7: Todos los roles institucionales (incluyendo Docentes para comunicados individuales) + Familias
-    const user = await requireUser(["conduccion", "preceptor", "eoe", "docente", "familia"]);
+    const user = await requireUser(["conduccion", "preceptor", "eoe", "docente", "familia", "estudiante"]);
     const db = await getDb();
 
     const [activeCycle] = await db
@@ -18,7 +18,7 @@ export async function GET() {
       .where(eq(schema.schoolYears.status, "activo"))
       .limit(1);
 
-    if (user.role === "familia") {
+    if (user.role === "familia" || user.role === "estudiante") {
       const [dbUser] = await db
         .select({ preferences: schema.users.preferences })
         .from(schema.users)
@@ -29,39 +29,40 @@ export async function GET() {
         dbUser && typeof dbUser.preferences === "object" && dbUser.preferences !== null
           ? (dbUser.preferences as Record<string, unknown>)
           : {};
-      const aicAcceptedAt = typeof prefs.aicAcceptedAt === "string" ? prefs.aicAcceptedAt : null;
+      const aicAcceptedAt =
+        user.role === "estudiante"
+          ? "student-exempt"
+          : typeof prefs.aicAcceptedAt === "string"
+            ? prefs.aicAcceptedAt
+            : null;
 
-      const myLinks = await db
-        .select({
-          linkId: schema.familyLinks.id,
-          studentId: schema.students.id,
-          legajo: schema.students.legajo,
-          lastName: schema.students.lastName,
-          firstName: schema.students.firstName,
-          dni: schema.students.dni,
-          status: schema.students.status,
-          sectionId: schema.enrollments.sectionId,
-          yearLevel: schema.sections.yearLevel,
-          divisionLetter: schema.sections.divisionLetter,
-          shift: schema.sections.shift,
-        })
-        .from(schema.familyLinks)
-        .innerJoin(schema.students, eq(schema.students.id, schema.familyLinks.studentId))
-        .leftJoin(
-          schema.enrollments,
-          and(
-            eq(schema.enrollments.studentId, schema.students.id),
-            activeCycle ? eq(schema.enrollments.schoolYearId, activeCycle.id) : eq(schema.enrollments.status, "activa"),
-          ),
-        )
-        .leftJoin(schema.sections, eq(schema.sections.id, schema.enrollments.sectionId))
-        .where(
-          and(
-            eq(schema.familyLinks.userId, user.id),
-            eq(schema.familyLinks.status, "aprobado"),
-            isNull(schema.students.deletedAt),
-          ),
-        );
+      const linkedIds = await getLinkedStudentIds(user.id);
+      const myLinks = linkedIds.length
+        ? await db
+            .select({
+              linkId: schema.students.id,
+              studentId: schema.students.id,
+              legajo: schema.students.legajo,
+              lastName: schema.students.lastName,
+              firstName: schema.students.firstName,
+              dni: schema.students.dni,
+              status: schema.students.status,
+              sectionId: schema.enrollments.sectionId,
+              yearLevel: schema.sections.yearLevel,
+              divisionLetter: schema.sections.divisionLetter,
+              shift: schema.sections.shift,
+            })
+            .from(schema.students)
+            .leftJoin(
+              schema.enrollments,
+              and(
+                eq(schema.enrollments.studentId, schema.students.id),
+                activeCycle ? eq(schema.enrollments.schoolYearId, activeCycle.id) : eq(schema.enrollments.status, "activa"),
+              ),
+            )
+            .leftJoin(schema.sections, eq(schema.sections.id, schema.enrollments.sectionId))
+            .where(and(inArray(schema.students.id, linkedIds), isNull(schema.students.deletedAt)))
+        : [];
 
       const sectionIds = [...new Set(myLinks.map((l) => l.sectionId).filter((v): v is string => Boolean(v)))];
       const shifts = [...new Set(myLinks.map((l) => l.shift).filter((v): v is string => Boolean(v)))];

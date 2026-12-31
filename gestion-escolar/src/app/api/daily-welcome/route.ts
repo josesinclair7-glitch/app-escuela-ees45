@@ -28,7 +28,7 @@ import { syncDesvinculadoFromAttendance } from "@/lib/ppi-desvinculado";
  */
 export async function GET(req: Request) {
   try {
-    const user = await requireUser(["conduccion", "docente", "preceptor", "eoe", "familia"]);
+    const user = await requireUser(["conduccion", "docente", "preceptor", "eoe", "familia", "estudiante"]);
     const db = await getDb();
     const { searchParams } = new URL(req.url);
     const clientDate = searchParams.get("date");
@@ -71,6 +71,16 @@ export async function GET(req: Request) {
         .where(eq(schema.guardians.id, dbUser.guardianId))
         .limit(1);
       if (gd?.firstName) explicitFirstName = gd.firstName;
+    } else if (dbUser?.studentId) {
+      const [stu] = await db
+        .select({ firstName: schema.students.firstName, birthDate: schema.students.birthDate })
+        .from(schema.students)
+        .where(eq(schema.students.id, dbUser.studentId))
+        .limit(1);
+      if (stu) {
+        explicitFirstName = stu.firstName || null;
+        if (stu.birthDate) birthDate = String(stu.birthDate);
+      }
     }
 
     const firstName = extractFirstName(dbUser?.name ?? user.name, explicitFirstName);

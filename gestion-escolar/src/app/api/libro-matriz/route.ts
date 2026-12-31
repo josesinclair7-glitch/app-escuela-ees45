@@ -13,6 +13,7 @@ import {
   formatLibroMatrizGrade,
   formatLibroMatrizFecha,
 } from "@/lib/libro-matriz";
+import { syncStudentEmailAndAccount, normalizeStudentEmail } from "@/lib/student-account";
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
 
 const YEAR_TITLES: Record<number, string> = {
@@ -618,6 +619,38 @@ export async function PATCH(req: Request) {
       });
 
       return NextResponse.json({ ok: true, owed });
+    }
+
+    if (body.kind === "update_email") {
+      if (user.role !== "conduccion" && user.role !== "preceptor") {
+        return NextResponse.json({ error: "Solo Conducción y Preceptoría pueden editar el correo en Libro Matriz." }, { status: 403 });
+      }
+      const studentId = String(body.studentId ?? "");
+      if (!studentId) return NextResponse.json({ error: "studentId requerido" }, { status: 400 });
+      const [stu] = await db.select().from(schema.students).where(eq(schema.students.id, studentId)).limit(1);
+      if (!stu) return NextResponse.json({ error: "Estudiante no encontrado" }, { status: 404 });
+
+      const rawMail = String(body.email ?? "").trim();
+      if (rawMail && !normalizeStudentEmail(rawMail)) {
+        return NextResponse.json({ error: "Formato de correo electrónico inválido." }, { status: 400 });
+      }
+      const synced = await syncStudentEmailAndAccount({
+        studentId,
+        email: rawMail || null,
+        fullName: `${stu.lastName}, ${stu.firstName}`,
+        dni: stu.dni,
+      });
+      await recordAudit({
+        userId: user.id,
+        userEmail: user.email,
+        role: user.role,
+        action: "libro_matriz.student_email.update",
+        entity: "students",
+        entityId: studentId,
+        before: { email: stu.email },
+        after: { email: synced.email },
+      });
+      return NextResponse.json({ ok: true, email: synced.email });
     }
 
     if (body.kind === "folio") {

@@ -15,6 +15,7 @@ const ROLE_LABELS: Record<string, string> = {
   preceptor: "Preceptor",
   eoe: "Equipo de Orientación Escolar (EOE)",
   familia: "Familias",
+  estudiante: "Estudiante",
 };
 
 const SUGGESTIONS_BY_ROLE: Record<string, string[]> = {
@@ -47,6 +48,12 @@ const SUGGESTIONS_BY_ROLE: Record<string, string[]> = {
     "¿Cuáles son las calificaciones del boletín?",
     "¿Qué comunicados institucionales tengo?",
     "¿Dónde descargo el AIC EES 45 y qué fechas hay en el calendario?",
+  ],
+  estudiante: [
+    "¿Cuáles son mis calificaciones del boletín?",
+    "¿Cómo está mi asistencia e inasistencias?",
+    "¿Dónde consulto mis horarios y el AIC EES 45?",
+    "¿Qué fechas importantes hay en el calendario escolar?",
   ],
 };
 

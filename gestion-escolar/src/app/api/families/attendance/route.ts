@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { getDb, schema } from "@/db";
-import { requireUser, handleApiError } from "@/lib/rbac";
+import { requireUser, handleApiError, getLinkedStudentIds } from "@/lib/rbac";
 import { computeSubjectAttendance75Rule, isEducacionFisicaSubject } from "@/lib/attendance-closure";
 import { sortByOfficialSubjectOrder } from "@/lib/subject-order";
 import {
@@ -36,7 +36,7 @@ function mapInstitutionalLabel(status: string, justified: boolean): { label: str
  */
 export async function GET(req: Request) {
   try {
-    const user = await requireUser(["familia"]);
+    const user = await requireUser(["familia", "estudiante"]);
     const db = await getDb();
     const { searchParams } = new URL(req.url);
     const requestedStudentId = searchParams.get("studentId");
@@ -57,37 +57,33 @@ export async function GET(req: Request) {
       dbUser && typeof dbUser.preferences === "object" && dbUser.preferences !== null
         ? (dbUser.preferences as Record<string, unknown>)
         : {};
-    const aicAccepted = typeof prefs.aicAcceptedAt === "string";
+    const aicAccepted = user.role === "estudiante" ? true : typeof prefs.aicAcceptedAt === "string";
 
-    const linked = await db
-      .select({
-        studentId: schema.students.id,
-        legajo: schema.students.legajo,
-        lastName: schema.students.lastName,
-        firstName: schema.students.firstName,
-        dni: schema.students.dni,
-        sectionId: schema.enrollments.sectionId,
-        yearLevel: schema.sections.yearLevel,
-        divisionLetter: schema.sections.divisionLetter,
-        shift: schema.sections.shift,
-      })
-      .from(schema.familyLinks)
-      .innerJoin(schema.students, eq(schema.students.id, schema.familyLinks.studentId))
-      .leftJoin(
-        schema.enrollments,
-        and(
-          eq(schema.enrollments.studentId, schema.students.id),
-          activeCycle ? eq(schema.enrollments.schoolYearId, activeCycle.id) : eq(schema.enrollments.status, "activa"),
-        ),
-      )
-      .leftJoin(schema.sections, eq(schema.sections.id, schema.enrollments.sectionId))
-      .where(
-        and(
-          eq(schema.familyLinks.userId, user.id),
-          eq(schema.familyLinks.status, "aprobado"),
-          isNull(schema.students.deletedAt),
-        ),
-      );
+    const linkedStudentIds = await getLinkedStudentIds(user.id);
+    const linked = linkedStudentIds.length
+      ? await db
+          .select({
+            studentId: schema.students.id,
+            legajo: schema.students.legajo,
+            lastName: schema.students.lastName,
+            firstName: schema.students.firstName,
+            dni: schema.students.dni,
+            sectionId: schema.enrollments.sectionId,
+            yearLevel: schema.sections.yearLevel,
+            divisionLetter: schema.sections.divisionLetter,
+            shift: schema.sections.shift,
+          })
+          .from(schema.students)
+          .leftJoin(
+            schema.enrollments,
+            and(
+              eq(schema.enrollments.studentId, schema.students.id),
+              activeCycle ? eq(schema.enrollments.schoolYearId, activeCycle.id) : eq(schema.enrollments.status, "activa"),
+            ),
+          )
+          .leftJoin(schema.sections, eq(schema.sections.id, schema.enrollments.sectionId))
+          .where(and(inArray(schema.students.id, linkedStudentIds), isNull(schema.students.deletedAt)))
+      : [];
 
     if (requestedStudentId && !linked.some((l) => l.studentId === requestedStudentId)) {
       return NextResponse.json({ error: "No autorizado para consultar este estudiante" }, { status: 403 });

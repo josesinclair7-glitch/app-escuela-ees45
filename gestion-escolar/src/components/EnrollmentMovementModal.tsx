@@ -22,7 +22,7 @@ export default function EnrollmentMovementModal({ role }: { role: string }) {
   const [dismissing, setDismissing] = useState(false);
 
   useEffect(() => {
-    if (!role || role === "familia") return;
+    if (!role || role === "familia" || role === "estudiante") return;
     let cancelled = false;
 
     async function checkMovementAlerts() {

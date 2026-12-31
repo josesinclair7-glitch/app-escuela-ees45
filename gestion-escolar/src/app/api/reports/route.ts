@@ -46,9 +46,9 @@ export async function GET(req: Request) {
     const sectionId = searchParams.get("sectionId");
     const date = searchParams.get("date") ?? new Date().toISOString().slice(0, 10);
 
-    // 1. BOLETÍN ANUAL OFICIAL (permitido a Conducción y a la Familia vinculada de ese estudiante)
+    // 1. BOLETÍN ANUAL OFICIAL (permitido a Conducción, Familia vinculada y Estudiante titular)
     if (type === "boletin" && studentId) {
-      if (user.role !== "conduccion" && user.role !== "familia") {
+      if (user.role !== "conduccion" && user.role !== "familia" && user.role !== "estudiante") {
         return NextResponse.json(
           { error: "La descarga de informes PDF está restringida a Conducción (y Boletín propio para Familias)" },
           { status: 403 },

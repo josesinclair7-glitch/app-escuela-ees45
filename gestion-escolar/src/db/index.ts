@@ -5,6 +5,7 @@ import { drizzle as drizzlePglite, type PgliteDatabase } from "drizzle-orm/pglit
 import { migrate as migratePglite } from "drizzle-orm/pglite/migrator";
 import { sql, type SQL } from "drizzle-orm";
 import * as schema from "./schema";
+import { ensurePhase21And22Schema } from "./ensure-schema";
 
 export type DB = PgliteDatabase<typeof schema>;
 
@@ -30,6 +31,7 @@ async function createDb(): Promise<DB> {
         console.warn("[db] migrate skipped/notice:", err instanceof Error ? err.message : err);
       }
     }
+    await ensurePhase21And22Schema(db as unknown as DB);
     return db as unknown as DB;
   }
   // Desarrollo / instalación local: PostgreSQL embebido (PGlite) persistido fuera del árbol vigilado por Next.js/Turbopack.
@@ -47,6 +49,7 @@ async function createDb(): Promise<DB> {
   const client = new PGlite(dir);
   const db = drizzlePglite(client, { schema });
   await migratePglite(db, { migrationsFolder: MIGRATIONS });
+  await ensurePhase21And22Schema(db);
   return db;
 }
 

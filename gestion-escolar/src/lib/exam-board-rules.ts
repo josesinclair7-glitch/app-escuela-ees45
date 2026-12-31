@@ -306,6 +306,7 @@ export async function syncAutoEdteAndCleanExamBoards(params: {
   for (const entry of existingBoardEntries) {
     const board = boardById.get(entry.boardId);
     if (!board) continue;
+    if (board.boardCategory === "completa_carrera") continue;
     const sum = summaries.get(entry.studentId);
     if (!sum) {
       // Si el estudiante no está activo ni completa carrera, solo mantener si fue manual o ya calificado
@@ -339,7 +340,9 @@ export async function syncAutoEdteAndCleanExamBoards(params: {
     for (const subjId of sum.eligibleExamSubjectIds) {
       const subj = subjectById.get(subjId);
       if (!subj) continue;
-      let boardsForSubj = mutableBoards.filter((b) => b.subjectId === subjId && b.status === "abierta");
+      let boardsForSubj = mutableBoards.filter(
+        (b) => b.subjectId === subjId && b.status === "abierta" && b.boardCategory !== "completa_carrera",
+      );
       if (boardsForSubj.length === 0) {
         const { actaSequence, actaCode } = await generateNextActaCode(db, {
           schoolYearId: params.schoolYearId,

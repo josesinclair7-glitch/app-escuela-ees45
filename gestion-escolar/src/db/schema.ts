@@ -57,10 +57,11 @@ export const users = pgTable("users", {
   id: id(),
   email: text("email").notNull().unique(), // siempre en minúsculas
   name: text("name").notNull(),
-  role: text("role").notNull(), // conduccion | docente | preceptor | eoe | familia
+  role: text("role").notNull(), // conduccion | docente | preceptor | eoe | familia | estudiante
   status: text("status").notNull().default("invitado"), // invitado | activo | suspendido | revocado
   staffId: uuid("staff_id"),
   guardianId: uuid("guardian_id"),
+  studentId: uuid("student_id"),
   isTest: boolean("is_test").notNull().default(false),
   preferences: jsonb("preferences").notNull().default(sql`'{}'::jsonb`),
   pushTokens: jsonb("push_tokens").notNull().default(sql`'[]'::jsonb`),
@@ -221,6 +222,8 @@ export const students = pgTable("students", {
   originSchool: text("origin_school"),
   destinationSchool: text("destination_school"),
   exitDate: date("exit_date"),
+  graduationYear: integer("graduation_year"),
+  isHistoricalExternal: boolean("is_historical_external").notNull().default(false),
   isTest: boolean("is_test").notNull().default(false),
   source: text("source").notNull().default("manual"), // Matriculador | manual | importacion
   deletedAt: timestamp("deleted_at", { withTimezone: true }),
@@ -654,8 +657,10 @@ export const studentTrajectoryDefinitions = pgTable("student_trajectory_definiti
 export const examBoards = pgTable("exam_boards", {
   id: id(),
   schoolYearId: uuid("school_year_id").notNull().references(() => schoolYears.id),
-  period: text("period").notNull(), // AGOSTO | DICIEMBRE | FEBRERO
+  period: text("period").notNull(), // AGOSTO | DICIEMBRE | FEBRERO | TODOS | COMPLETA_CARRERA
+  boardCategory: text("board_category").notNull().default("regular"), // regular | completa_carrera
   subjectId: uuid("subject_id").notNull().references(() => subjects.id),
+  customSubjectName: text("custom_subject_name"),
   yearLevel: integer("year_level").notNull(),
   actaSequence: integer("acta_sequence"),
   actaCode: text("acta_code").unique(), // Ej: MTM3°2/26
@@ -891,6 +896,42 @@ export const staffCargos = pgTable("staff_cargos", {
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (t) => [index("staff_cargos_cat_idx").on(t.category)]);
+
+/* ─────── FASES 21 Y 22: MESAS COMPLETA CARRERA Y SNAPSHOTS HISTÓRICOS ─────── */
+
+export const completaCarreraRequests = pgTable("completa_carrera_requests", {
+  id: id(),
+  requestCode: text("request_code").notNull().unique(), // Ej: MCC-2026-0001
+  studentId: uuid("student_id").notNull().references(() => students.id),
+  dni: text("dni").notNull(),
+  fullName: text("full_name").notNull(),
+  email: text("email"),
+  graduationYear: integer("graduation_year"),
+  requestedSubjects: jsonb("requested_subjects").notNull().default(sql`'[]'::jsonb`),
+  status: text("status").notNull().default("pendiente"), // pendiente | parcial | mesa_asignada
+  source: text("source").notNull().default("autogestion"), // autogestion | manual_historico
+  notes: text("notes"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [
+  index("mcc_req_stu_idx").on(t.studentId),
+  index("mcc_req_dni_idx").on(t.dni),
+]);
+
+export const cycleHistoricalSnapshots = pgTable("cycle_historical_snapshots", {
+  id: id(),
+  schoolYearId: uuid("school_year_id").notNull().references(() => schoolYears.id),
+  year: integer("year").notNull().unique(),
+  snapshotData: jsonb("snapshot_data").notNull(),
+  counts: jsonb("counts").notNull().default(sql`'{}'::jsonb`),
+  editHistory: jsonb("edit_history").notNull().default(sql`'[]'::jsonb`),
+  createdBy: uuid("created_by"),
+  createdByEmail: text("created_by_email"),
+  updatedBy: uuid("updated_by"),
+  updatedByEmail: text("updated_by_email"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
 
 /* ───────────────────────────── AUDITORÍA ───────────────────────────── */
 

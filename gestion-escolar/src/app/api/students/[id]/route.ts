@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getDb, schema } from "@/db";
 import { requireUser, handleApiError, canAccessStudent } from "@/lib/rbac";
 import { notifyEnrollmentMovement } from "@/lib/movement-notifications";
+import { syncStudentEmailAndAccount, normalizeStudentEmail } from "@/lib/student-account";
 import { recordAudit } from "@/lib/audit";
 import { and, desc, eq, isNull } from "drizzle-orm";
 
@@ -257,6 +258,35 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if (!before) return NextResponse.json({ error: "Estudiante no encontrado" }, { status: 404 });
 
     // Fase 17 Módulo 3: Control de "Actualización de datos" editable por Preceptor y Conducción (permanente en el legajo)
+    if (body.kind === "update_student_email") {
+      if (user.role !== "conduccion" && user.role !== "preceptor") {
+        return NextResponse.json({ error: "Solo Conducción y Preceptoría pueden editar el correo del legajo." }, { status: 403 });
+      }
+      const rawMail = String(body.email ?? "").trim();
+      if (rawMail && !normalizeStudentEmail(rawMail)) {
+        return NextResponse.json({ error: "Formato de correo electrónico inválido." }, { status: 400 });
+      }
+      const synced = await syncStudentEmailAndAccount({
+        studentId: id,
+        email: rawMail || null,
+        fullName: `${before.lastName}, ${before.firstName}`,
+        dni: before.dni,
+      });
+
+      await recordAudit({
+        userId: user.id,
+        userEmail: user.email,
+        role: user.role,
+        action: "student.email_update",
+        entity: "students",
+        entityId: id,
+        before: { email: before.email },
+        after: { email: synced.email },
+      });
+
+      return NextResponse.json({ ok: true, email: synced.email });
+    }
+
     if (body.kind === "toggle_data_updated" || (typeof body.dataUpdated === "boolean" && !body.movementType && body.lastName === undefined)) {
       const nextVal = Boolean(body.dataUpdated);
       const [updatedStu] = await db
@@ -447,6 +477,15 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       })
       .where(eq(schema.students.id, id))
       .returning();
+
+    if (body.email !== undefined) {
+      await syncStudentEmailAndAccount({
+        studentId: id,
+        email: body.email || null,
+        fullName: `${after.lastName}, ${after.firstName}`,
+        dni: after.dni,
+      });
+    }
 
     await recordAudit({
       userId: user.id,

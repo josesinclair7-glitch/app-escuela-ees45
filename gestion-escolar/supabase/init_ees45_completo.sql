@@ -1,6 +1,6 @@
 -- =============================================================================
 -- INICIALIZACION COMPLETA SUPABASE / POSTGRESQL — APP ESCOLAR E.E.S. N° 45
--- Ejecuta las 11 migraciones (58 tablas) y autoriza a joots@abc.gob.ar
+-- Ejecuta las 12 migraciones (60 tablas) y autoriza a joots@abc.gob.ar
 -- =============================================================================
 
 -- >>> 0000_pink_nightshade.sql
@@ -988,6 +988,50 @@ ALTER TABLE "staff_cargos" ADD CONSTRAINT "staff_cargos_school_year_id_school_ye
 ALTER TABLE "staff_cargos" ADD CONSTRAINT "staff_cargos_staff_id_staff_id_fk" FOREIGN KEY ("staff_id") REFERENCES "public"."staff"("id") ON DELETE no action ON UPDATE no action;
 ALTER TABLE "staff_cargos" ADD CONSTRAINT "staff_cargos_substitute_staff_id_staff_id_fk" FOREIGN KEY ("substitute_staff_id") REFERENCES "public"."staff"("id") ON DELETE no action ON UPDATE no action;
 CREATE INDEX "staff_cargos_cat_idx" ON "staff_cargos" USING btree ("category");
+
+-- >>> 0011_mean_thanos.sql
+CREATE TABLE "completa_carrera_requests" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"request_code" text NOT NULL,
+	"student_id" uuid NOT NULL,
+	"dni" text NOT NULL,
+	"full_name" text NOT NULL,
+	"email" text,
+	"graduation_year" integer,
+	"requested_subjects" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"status" text DEFAULT 'pendiente' NOT NULL,
+	"source" text DEFAULT 'autogestion' NOT NULL,
+	"notes" text,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "completa_carrera_requests_request_code_unique" UNIQUE("request_code")
+);
+
+CREATE TABLE "cycle_historical_snapshots" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"school_year_id" uuid NOT NULL,
+	"year" integer NOT NULL,
+	"snapshot_data" jsonb NOT NULL,
+	"counts" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	"edit_history" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"created_by" uuid,
+	"created_by_email" text,
+	"updated_by" uuid,
+	"updated_by_email" text,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "cycle_historical_snapshots_year_unique" UNIQUE("year")
+);
+
+ALTER TABLE "exam_boards" ADD COLUMN "board_category" text DEFAULT 'regular' NOT NULL;
+ALTER TABLE "exam_boards" ADD COLUMN "custom_subject_name" text;
+ALTER TABLE "students" ADD COLUMN "graduation_year" integer;
+ALTER TABLE "students" ADD COLUMN "is_historical_external" boolean DEFAULT false NOT NULL;
+ALTER TABLE "users" ADD COLUMN "student_id" uuid;
+ALTER TABLE "completa_carrera_requests" ADD CONSTRAINT "completa_carrera_requests_student_id_students_id_fk" FOREIGN KEY ("student_id") REFERENCES "public"."students"("id") ON DELETE no action ON UPDATE no action;
+ALTER TABLE "cycle_historical_snapshots" ADD CONSTRAINT "cycle_historical_snapshots_school_year_id_school_years_id_fk" FOREIGN KEY ("school_year_id") REFERENCES "public"."school_years"("id") ON DELETE no action ON UPDATE no action;
+CREATE INDEX "mcc_req_stu_idx" ON "completa_carrera_requests" USING btree ("student_id");
+CREATE INDEX "mcc_req_dni_idx" ON "completa_carrera_requests" USING btree ("dni");
 
 -- >>> Usuario inicial de Conducción
 INSERT INTO users (email, name, role, status, is_test)

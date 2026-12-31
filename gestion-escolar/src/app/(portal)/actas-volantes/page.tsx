@@ -72,7 +72,7 @@ export default function ActasVolantesPage() {
       if (!res.ok) return;
       const d = await res.json();
       setRole(d.role ?? "");
-      if (d.role === "eoe" || d.role === "familia") {
+      if (d.role === "eoe" || d.role === "familia" || d.role === "estudiante") {
         setForbidden(true);
         return;
       }
@@ -538,6 +538,11 @@ export default function ActasVolantesPage() {
                     <span className="px-2.5 py-0.5 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 font-mono text-xs font-bold">
                       ACTA {b.actaCode || `${b.yearLevel}°`}
                     </span>
+                    {b.boardCategory === "completa_carrera" && (
+                      <span className="px-2 py-0.5 rounded-lg bg-amber-500/20 border border-amber-400/60 text-amber-200 text-[10px] font-bold uppercase">
+                        Completa Carrera
+                      </span>
+                    )}
                     <span className="font-bold text-sm text-white">
                       {b.subjectName} — {b.yearLevel}° Año
                     </span>
@@ -837,11 +842,15 @@ export default function ActasVolantesPage() {
                                         hasPpi={st.hasInclusionProject}
                                         role={role}
                                       />
-                                      {st.isManual && (
+                                      {st.isHistoricalExternal ? (
+                                        <span className="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[9px] font-bold uppercase">
+                                          Egresado histórico / Carga manual
+                                        </span>
+                                      ) : st.isManual ? (
                                         <span className="px-1.5 py-0.5 rounded bg-violet-500/20 border border-violet-400/40 text-violet-200 text-[9px] font-mono">
                                           MANUAL
                                         </span>
-                                      )}
+                                      ) : null}
                                     </div>
                                     <div className="text-[10px] font-mono text-slate-400">
                                       DNI {st.dni} · {st.legajo}

@@ -34,8 +34,8 @@ export default function PpiBadge({
   const [docs, setDocs] = useState<PpiDoc[]>([]);
   const [err, setErr] = useState<string | null>(null);
 
-  // Jamás visible para el rol Familias ni si el estudiante no posee PPI
-  if (!hasPpi || role === "familia") return null;
+  // Jamás visible para el rol Familias / Estudiante ni si el estudiante no posee PPI
+  if (!hasPpi || role === "familia" || role === "estudiante") return null;
 
   async function handleOpen(e: React.MouseEvent) {
     e.stopPropagation();

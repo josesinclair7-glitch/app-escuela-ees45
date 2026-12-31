@@ -4,6 +4,7 @@ import { drizzle as drizzlePglite, type PgliteDatabase } from "drizzle-orm/pglit
 import { migrate as migratePglite } from "drizzle-orm/pglite/migrator";
 import { sql } from "drizzle-orm";
 import * as schema from "../src/db/schema";
+import { ensurePhase21And22Schema } from "../src/db/ensure-schema";
 
 export async function openCliDb(): Promise<{
   db: PgliteDatabase<typeof schema>;
@@ -24,6 +25,7 @@ export async function openCliDb(): Promise<{
         console.warn("[db-cli] migrate notice:", err instanceof Error ? err.message : err);
       }
     }
+    await ensurePhase21And22Schema(db as unknown as PgliteDatabase<typeof schema>);
     await applyTriggers(db as unknown as PgliteDatabase<typeof schema>);
     return { db: db as unknown as PgliteDatabase<typeof schema>, close: async () => { await client.end(); } };
   }
@@ -41,6 +43,7 @@ export async function openCliDb(): Promise<{
   const client = new PGlite(dir);
   const db = drizzlePglite(client, { schema });
   await migratePglite(db, { migrationsFolder });
+  await ensurePhase21And22Schema(db);
   await applyTriggers(db);
   return { db, close: async () => { await client.close(); } };
 }
